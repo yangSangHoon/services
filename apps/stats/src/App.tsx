@@ -37,6 +37,8 @@ const EVENT_LABEL: Record<string, string> = {
   ring: '소리 울리기',
   'official-ios': 'iCloud 나의 찾기 열기',
   'official-android': 'Google 내 기기 찾기 열기',
+  signup: '회원가입',
+  profile: '프로필 완성',
   share: '공유',
   save: '저장',
   record: '녹화',

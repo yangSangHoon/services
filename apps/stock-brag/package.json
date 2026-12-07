@@ -1,0 +1,21 @@
+{
+  "name": "@lab/stock-brag",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "lab": {
+    "title": "개미판",
+    "emoji": "📈",
+    "description": "수익도 손실도 당당하게, 국내주식 매매를 자랑하는 개미들의 SNS"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@lab/core": "*",
+    "@tailwindcss/vite": "^4.3.5",
+    "react-router": "^8.5.3",
+    "tailwindcss": "^4.3.5"
+  }
+}

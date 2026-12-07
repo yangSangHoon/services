@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
+
+  --color-ink: #191f28;
+  --color-ink-2: #4e5968;
+  --color-sub: #6b7684;
+  --color-hint: #66707c;
+  --color-line: #e5e8eb;
+  --color-fill: #f2f4f6;
+  --color-fill-2: #e8ebee;
+  --color-ground: #ffffff;
+
+  --color-brand: #2272eb;
+  --color-brand-press: #1b64da;
+  --color-brand-soft: #e8f3ff;
+  --color-brand-soft-press: #d6e9ff;
+  --color-brand-deep: #1957c2;
+
+  /* 한국 시장 관례: 상승=빨강, 하락=파랑 */
+  --color-up: #f04452;
+  --color-up-text: #cf2434;
+  --color-down: #2272eb;
+  --color-danger: #c81e2f;
+  --color-danger-soft: #fff0f1;
+  --color-ok: #03a94d;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-ground text-ink font-sans antialiased;
+    font-feature-settings: "tnum" 0;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  ::selection { background: var(--color-brand-soft); color: var(--color-ink); }
+  input, textarea { caret-color: var(--color-brand); }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  .num { font-variant-numeric: tabular-nums; }
+}
+
+@keyframes rise {
+  from { transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 0.6s var(--ease-out-expo) both; }
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+}

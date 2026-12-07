@@ -1,0 +1,480 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T12:01:59.694814+00:00",
+  "title": "Design System: 개미판",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#191f28",
+        "tonalRamp": [
+          "#08090c",
+          "#0c1014",
+          "#12161c",
+          "#161b23",
+          "#52575e",
+          "#8c8f94",
+          "#c6c7c9",
+          "#ededee"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Slate",
+        "canonical": "#4e5968",
+        "tonalRamp": [
+          "#171b1f",
+          "#272c34",
+          "#373e49",
+          "#454e5c",
+          "#7a828e",
+          "#a6acb4",
+          "#d3d6d9",
+          "#f1f2f3"
+        ]
+      },
+      "sub": {
+        "role": "neutral",
+        "displayName": "Fog",
+        "canonical": "#6b7684",
+        "tonalRamp": [
+          "#202328",
+          "#363b42",
+          "#4b535c",
+          "#5e6874",
+          "#9098a3",
+          "#b5bac2",
+          "#dadde0",
+          "#f3f4f5"
+        ]
+      },
+      "hint": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#66707c",
+        "tonalRamp": [
+          "#1f2225",
+          "#33383e",
+          "#474e57",
+          "#5a636d",
+          "#8c949d",
+          "#b2b8be",
+          "#d9dbde",
+          "#f3f4f5"
+        ]
+      },
+      "fill": {
+        "role": "neutral",
+        "displayName": "Cloud Fill",
+        "canonical": "#f2f4f6",
+        "tonalRamp": [
+          "#49494a",
+          "#797a7b",
+          "#a9abac",
+          "#d5d7d8",
+          "#e8ebee",
+          "#f2f4f6",
+          "#f9fafb",
+          "#fefefe"
+        ]
+      },
+      "fill-2": {
+        "role": "neutral",
+        "displayName": "Cloud Fill Deep",
+        "canonical": "#e8ebee",
+        "tonalRamp": [
+          "#464747",
+          "#747677",
+          "#a2a4a7",
+          "#cccfd1",
+          "#e8ebee",
+          "#f4f5f6",
+          "#f9fafb",
+          "#fdfdfe"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#4d4d4d",
+          "#808080",
+          "#b2b2b2",
+          "#e0e0e0",
+          "#f2f4f6",
+          "#f9fafb",
+          "#fdfdfe",
+          "#ffffff"
+        ]
+      },
+      "brand": {
+        "role": "primary",
+        "displayName": "Toss-Standard Blue",
+        "canonical": "#2272eb",
+        "tonalRamp": [
+          "#0a2247",
+          "#113976",
+          "#1850a4",
+          "#1e64cf",
+          "#5995f0",
+          "#90b8f5",
+          "#c8dcfa",
+          "#edf4fd"
+        ]
+      },
+      "brand-press": {
+        "role": "primary",
+        "displayName": "Pressed Blue",
+        "canonical": "#1b64da",
+        "tonalRamp": [
+          "#081e41",
+          "#0e326d",
+          "#134699",
+          "#1858c0",
+          "#548be3",
+          "#8db2ec",
+          "#c6d8f6",
+          "#edf3fc"
+        ]
+      },
+      "brand-soft": {
+        "role": "primary",
+        "displayName": "Sky Wash",
+        "canonical": "#e8f3ff",
+        "tonalRamp": [
+          "#46494d",
+          "#747a80",
+          "#a2aab2",
+          "#ccd6e0",
+          "#d6e9ff",
+          "#e8f3ff",
+          "#f4f9ff",
+          "#fdfeff"
+        ]
+      },
+      "brand-soft-press": {
+        "role": "primary",
+        "displayName": "Sky Wash Pressed",
+        "canonical": "#d6e9ff",
+        "tonalRamp": [
+          "#40464d",
+          "#6b7480",
+          "#96a3b2",
+          "#bccde0",
+          "#e0eeff",
+          "#eaf4ff",
+          "#f5faff",
+          "#fcfdff"
+        ]
+      },
+      "brand-deep": {
+        "role": "primary",
+        "displayName": "Deep Blue",
+        "canonical": "#1957c2",
+        "tonalRamp": [
+          "#081a3a",
+          "#0c2c61",
+          "#123d88",
+          "#164dab",
+          "#5281d1",
+          "#8cabe0",
+          "#c6d5f0",
+          "#edf2fa"
+        ]
+      },
+      "up": {
+        "role": "secondary",
+        "displayName": "Market Red",
+        "canonical": "#f04452",
+        "tonalRamp": [
+          "#481419",
+          "#782229",
+          "#a83039",
+          "#d33c48",
+          "#f4737d",
+          "#f8a2a8",
+          "#fbd0d4",
+          "#fef0f1"
+        ]
+      },
+      "up-text": {
+        "role": "secondary",
+        "displayName": "Market Red, Text",
+        "canonical": "#cf2434",
+        "tonalRamp": [
+          "#3e0b10",
+          "#68121a",
+          "#911924",
+          "#b6202e",
+          "#db5b67",
+          "#e7929a",
+          "#f3c8cc",
+          "#fbedef"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Alert Red",
+        "canonical": "#c81e2f",
+        "tonalRamp": [
+          "#3c090e",
+          "#640f18",
+          "#8c1521",
+          "#b01a29",
+          "#d65663",
+          "#e48e97",
+          "#f1c7cb",
+          "#fbedee"
+        ]
+      },
+      "danger-soft": {
+        "role": "neutral",
+        "displayName": "Alert Blush",
+        "canonical": "#fff0f1",
+        "tonalRamp": [
+          "#4d4848",
+          "#807878",
+          "#b2a8a9",
+          "#e0d3d4",
+          "#fff4f4",
+          "#fff8f8",
+          "#fffbfc",
+          "#fffefe"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The one screen headline, top-left, hand-broken lines, rise entrance."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Profile name on Home."
+      },
+      "title-sm": {
+        "displayName": "Title Small",
+        "purpose": "Section headings."
+      },
+      "body-lg": {
+        "displayName": "Body Large",
+        "purpose": "Input and textarea text (17px prevents iOS zoom)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Subcopy, text links, list primary lines."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "Banners, bio, descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels and helper lines."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Counters and footnotes."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Money and percentages, tabular numerals."
+      }
+    },
+    "shadows": [
+      {
+        "name": "focus-ring",
+        "value": "inset 0 0 0 2px var(--color-brand)",
+        "purpose": "Field focus; danger variant for errors."
+      },
+      {
+        "name": "row-hairline",
+        "value": "inset 0 1px 0 var(--color-fill-2)",
+        "purpose": "Separator between rows in a fill card."
+      },
+      {
+        "name": "badge-ring",
+        "value": "0 0 0 4px #ffffff",
+        "purpose": "Lifts the camera badge off the avatar."
+      },
+      {
+        "name": "cta-scrim",
+        "value": "linear-gradient(to top, #ffffff 70%, transparent)",
+        "purpose": "Bottom CTA backdrop; the only scrim."
+      },
+      {
+        "name": "header-glass",
+        "value": "rgba(255,255,255,0.9) + backdrop-filter: blur(12px)",
+        "purpose": "Sticky Home header."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Headline rise entrance (0.6s, 8px)."
+      },
+      {
+        "name": "state",
+        "value": "150ms",
+        "purpose": "Hover, press and focus transitions."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.98)",
+        "purpose": "Button press; avatar uses 0.97."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "column",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one full-width action per screen.",
+      "html": "<button class=\"ds-btn-primary\">로그인</button>",
+      "css": ".ds-btn-primary{font-family:\"Pretendard Variable\",Pretendard,-apple-system,\"Apple SD Gothic Neo\",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;width:100%;height:56px;border:0;border-radius:16px;background:var(--color-brand-press,#1b64da);color:#fff;font-size:17px;font-weight:600;cursor:pointer;transition:transform 150ms,background-color 150ms}.ds-btn-primary:hover{background:var(--color-brand-deep,#1957c2)}.ds-btn-primary:active{transform:scale(.98)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-brand,#2272eb);outline-offset:2px}.ds-btn-primary:disabled{background:var(--color-fill-2,#e8ebee);color:var(--color-hint,#66707c);transform:none;cursor:default}"
+    },
+    {
+      "name": "Soft Button",
+      "kind": "button",
+      "refersTo": "button-soft",
+      "description": "Secondary path on a confirmation screen.",
+      "html": "<button class=\"ds-btn-soft\">인증했어요, 로그인하기</button>",
+      "css": ".ds-btn-soft{font-family:\"Pretendard Variable\",Pretendard,-apple-system,\"Apple SD Gothic Neo\",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;width:100%;height:56px;border:0;border-radius:16px;background:var(--color-brand-soft,#e8f3ff);color:var(--color-brand-press,#1b64da);font-size:17px;font-weight:600;cursor:pointer;transition:transform 150ms,background-color 150ms}.ds-btn-soft:hover{background:var(--color-brand-soft-press,#d6e9ff)}.ds-btn-soft:active{transform:scale(.98)}.ds-btn-soft:focus-visible{outline:2px solid var(--color-brand,#2272eb);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Grey 44px action inside content, e.g. 프로필 수정.",
+      "html": "<button class=\"ds-btn-secondary\">프로필 수정</button>",
+      "css": ".ds-btn-secondary{font-family:\"Pretendard Variable\",Pretendard,-apple-system,\"Apple SD Gothic Neo\",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;width:100%;height:44px;border:0;border-radius:12px;background:var(--color-fill,#f2f4f6);color:var(--color-ink-2,#4e5968);font-size:15px;font-weight:600;cursor:pointer;transition:background-color 150ms}.ds-btn-secondary:hover{background:var(--color-fill-2,#e8ebee)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-brand,#2272eb);outline-offset:2px}"
+    },
+    {
+      "name": "Text Link",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Secondary route under the primary button.",
+      "html": "<a class=\"ds-text-link\" href=\"#\">처음이에요? <b>이메일로 가입하기</b></a>",
+      "css": ".ds-text-link{font-family:\"Pretendard Variable\",Pretendard,-apple-system,\"Apple SD Gothic Neo\",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:48px;font-size:15px;color:var(--color-sub,#6b7684);text-decoration:none}.ds-text-link b{margin-left:4px;font-weight:600;color:var(--color-brand-press,#1b64da)}.ds-text-link:hover{color:var(--color-ink,#191f28)}.ds-text-link:focus-visible{outline:2px solid var(--color-brand,#2272eb);outline-offset:2px;border-radius:8px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Grey-filled input with label above, helper below, inset ring on focus.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-pw\">비밀번호</label><div class=\"ds-field-well\"><input id=\"ds-pw\" type=\"password\" placeholder=\"6자 이상\"><button type=\"button\" class=\"ds-field-icon\" aria-label=\"비밀번호 보기\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg></button></div><p>비밀번호는 암호화되어 저장돼요.</p></div>",
+      "css": ".ds-field{font-family:\"Pretendard Variable\",Pretendard,-apple-system,\"Apple SD Gothic Neo\",system-ui,sans-serif;}.ds-field label{display:block;margin-bottom:8px;font-size:13px;font-weight:500;color:var(--color-ink-2,#4e5968)}.ds-field-well{display:flex;align-items:center;height:56px;padding:0 16px;border-radius:16px;background:var(--color-fill,#f2f4f6);transition:box-shadow 150ms,background-color 150ms}.ds-field-well:focus-within{background:#fff;box-shadow:inset 0 0 0 2px var(--color-brand,#2272eb)}.ds-field input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:inherit;font-size:17px;color:var(--color-ink,#191f28);outline:none;caret-color:var(--color-brand,#2272eb)}.ds-field input::placeholder{color:var(--color-hint,#66707c)}.ds-field-icon{display:grid;place-items:center;width:40px;height:40px;margin-right:-8px;border:0;border-radius:12px;background:transparent;color:var(--color-hint,#66707c);cursor:pointer}.ds-field-icon:hover{color:var(--color-ink-2,#4e5968)}.ds-field p{margin:8px 0 0;font-size:13px;color:var(--color-sub,#6b7684)}"
+    },
+    {
+      "name": "Error Banner",
+      "kind": "custom",
+      "refersTo": "banner-danger",
+      "description": "Inline form error; info variant is Sky Wash with Pressed Blue.",
+      "html": "<div class=\"ds-banner\" role=\"alert\">이메일 또는 비밀번호가 맞지 않아요.</div>",
+      "css": ".ds-banner{font-family:\"Pretendard Variable\",Pretendard,-apple-system,\"Apple SD Gothic Neo\",system-ui,sans-serif;padding:12px 16px;border-radius:16px;background:var(--color-danger-soft,#fff0f1);color:var(--color-danger,#c81e2f);font-size:14px;line-height:1.625}"
+    },
+    {
+      "name": "Home Header",
+      "kind": "nav",
+      "refersTo": "icon-button",
+      "description": "Sticky blurred bar with text wordmark; back is a 40px icon button.",
+      "html": "<header class=\"ds-nav\"><button class=\"ds-nav-back\" aria-label=\"뒤로\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 18l-6-6 6-6\"/></svg></button><span class=\"ds-nav-mark\">개미판</span><button class=\"ds-nav-action\">로그아웃</button></header>",
+      "css": ".ds-nav{font-family:\"Pretendard Variable\",Pretendard,-apple-system,\"Apple SD Gothic Neo\",system-ui,sans-serif;display:flex;align-items:center;gap:8px;height:56px;padding:0 20px;background:rgba(255,255,255,.9);backdrop-filter:blur(12px)}.ds-nav-back{display:grid;place-items:center;width:40px;height:40px;margin-left:-8px;border:0;border-radius:12px;background:transparent;color:var(--color-ink,#191f28);cursor:pointer}.ds-nav-back:hover{background:var(--color-fill,#f2f4f6)}.ds-nav-mark{flex:1;font-size:19px;font-weight:800;letter-spacing:-.03em;color:var(--color-ink,#191f28)}.ds-nav-action{padding:4px 8px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:14px;color:var(--color-sub,#6b7684);cursor:pointer}.ds-nav-action:hover{background:var(--color-fill,#f2f4f6);color:var(--color-ink,#191f28)}"
+    },
+    {
+      "name": "Holding List Card",
+      "kind": "card",
+      "refersTo": "list-card",
+      "description": "Fill card of holding rows; gains and losses on equal stage.",
+      "html": "<ul class=\"ds-holdings\"><li><div><p class=\"ds-h-name\">삼성전자</p><p class=\"ds-h-meta\">30주 · 평단 61,200원</p></div><div class=\"ds-h-up\"><p class=\"ds-h-rate\">▲ +12.34%</p><p class=\"ds-h-pnl\">+226,500원</p></div></li><li><div><p class=\"ds-h-name\">에코프로</p><p class=\"ds-h-meta\">5주 · 평단 118,400원</p></div><div class=\"ds-h-down\"><p class=\"ds-h-rate\">▼ −8.10%</p><p class=\"ds-h-pnl\">−47,950원</p></div></li></ul>",
+      "css": ".ds-holdings{font-family:\"Pretendard Variable\",Pretendard,-apple-system,\"Apple SD Gothic Neo\",system-ui,sans-serif;list-style:none;margin:0;padding:0 16px;border-radius:16px;background:var(--color-fill,#f2f4f6);font-variant-numeric:tabular-nums}.ds-holdings li{display:flex;align-items:center;justify-content:space-between;padding:16px 0}.ds-holdings li+li{box-shadow:inset 0 1px 0 var(--color-fill-2,#e8ebee)}.ds-holdings p{margin:0}.ds-h-name{font-size:15px;font-weight:600;color:var(--color-ink,#191f28)}.ds-h-meta{margin-top:2px!important;font-size:13px;color:var(--color-sub,#6b7684)}.ds-h-up,.ds-h-down{text-align:right}.ds-h-up{color:var(--color-up-text,#d92b3a)}.ds-h-down{color:var(--color-brand-press,#1b64da)}.ds-h-rate{font-size:15px;font-weight:600}.ds-h-pnl{margin-top:2px!important;font-size:13px}"
+    },
+    {
+      "name": "Avatar Picker",
+      "kind": "custom",
+      "refersTo": "avatar",
+      "description": "96px circle well with ringed camera badge.",
+      "html": "<button class=\"ds-avatar\" aria-label=\"프로필 사진 바꾸기\"><span class=\"ds-avatar-well\"><svg width=\"40\" height=\"40\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"9\" r=\"4\"/><path d=\"M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6\"/></svg></span><span class=\"ds-avatar-badge\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg></span></button>",
+      "css": ".ds-avatar{position:relative;width:96px;height:96px;padding:0;border:0;border-radius:9999px;background:transparent;cursor:pointer;transition:transform 150ms}.ds-avatar:active{transform:scale(.97)}.ds-avatar:focus-visible{outline:2px solid var(--color-brand,#2272eb);outline-offset:2px}.ds-avatar-well{display:grid;place-items:center;width:100%;height:100%;border-radius:9999px;background:var(--color-fill,#f2f4f6);color:var(--color-hint,#66707c)}.ds-avatar-badge{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:32px;height:32px;border-radius:9999px;background:var(--color-ink,#191f28);color:#fff;box-shadow:0 0 0 4px #fff}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Plain-Spoken Ledger",
+    "overview": "개미판 is the Korean fintech category standard played straight, at the craft level of 토스. Every screen carries one task: a big plain Korean headline top-left, a few grey-filled fields, and one full-width blue button. The ground is white, the type is Pretendard, and nothing is costumed: no market-floor theming, no ant mascots in the chrome, no neon tickers. The playfulness lives in the copy, never in the surface.\n\nDensity is low and thumb-first. Controls are 56px tall, radii are generous, and hierarchy comes from size, weight and grey steps rather than lines, boxes or shadows. Fills replace borders; tonal bands replace dividers. Money figures are tabular and carry both colour and shape (▲/▼), with gains and losses given the same weight and the same treatment.",
+    "keyCharacteristics": [
+      "White ground, ink text, one blue action colour.",
+      "Grey fills (#f2f4f6 family) instead of borders for fields, cards and secondary buttons.",
+      "16px radius on every primary surface; full circles for avatars.",
+      "Pretendard throughout, bold tight headlines, tabular numerals for money.",
+      "Korean market colour convention: red up, blue down, always paired with ▲/▼.",
+      "Flat at rest; the only depth is a white gradient scrim under the bottom CTA and a blurred sticky header."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Blue is the only action colour. A second accent for buttons or links does not exist.",
+        "section": "colors"
+      },
+      {
+        "name": "The Press-For-Text Rule",
+        "body": "Blue that carries or sits behind text uses Pressed Blue: blue text, and the fill under a white label. Brand (#2272eb) is for rings, carets and icon strokes.",
+        "section": "colors"
+      },
+      {
+        "name": "The Equal Stage Rule",
+        "body": "Gains and losses use the same size, weight and position. Gain text is Market Red, Text; loss text is Pressed Blue; both always carry ▲ or ▼ and an explicit + or − sign. Never mute, grey out or hide a figure by its sign.",
+        "section": "colors"
+      },
+      {
+        "name": "The Danger Is Not Down Rule",
+        "body": "Alert Red marks errors only. A loss is blue, never Alert Red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Money Rule",
+        "body": "Every price, quantity, return and counter uses tabular numerals. Proportional digits in a figure column are a bug.",
+        "section": "typography"
+      },
+      {
+        "name": "The Keep-All Rule",
+        "body": "Korean text breaks on words (`word-break: keep-all`), and headline line breaks are placed by hand so no phrase is split.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Task Rule",
+        "body": "A screen has one headline and one primary button. Secondary actions are text links or soft buttons beneath it.",
+        "section": "layout"
+      },
+      {
+        "name": "The No-Border Rule",
+        "body": "Filled surfaces carry no border. Separation comes from fill tone, spacing or an inset hairline.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep one headline and one full-width 56px primary button per task screen.",
+      "**Do** use Cloud Fill wells with no border for every input, and the 2px inset blue ring for focus.",
+      "**Do** set every money figure in tabular numerals with ▲/▼ and an explicit +/− sign.",
+      "**Do** use Pressed Blue for blue text and for the fill behind white labels, and Market Red, Text for gain text.",
+      "**Do** separate Home sections with the 12px Cloud Fill band, not rules.",
+      "**Do** put bottom-anchored actions in the gradient-scrim bottom CTA with safe-area padding."
+    ],
+    "donts": [
+      "**Don't** add drop shadows to cards, buttons or fields; the only scrim is the bottom CTA.",
+      "**Don't** draw borders around filled surfaces.",
+      "**Don't** use Alert Red for losses, or grey out a loss.",
+      "**Don't** introduce a second action colour or a second typeface.",
+      "**Don't** theme the chrome (trading-floor costume, tickers, mascots); this is the category standard played straight."
+    ]
+  }
+}

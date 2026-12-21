@@ -72,6 +72,17 @@ const EVENT_LABEL: Record<string, string> = {
   'crew-invite': '멤버 초대',
   dish: '반찬 당번 등록',
   retire: '정년퇴임 달성',
+  new: '처음 온 사람',
+  'return-d1': '다음 날 다시 옴',
+  return: '이틀 뒤 이후 다시 옴',
+  daily: '오늘의 버그 시작',
+  'wave-5': '웨이브 5 통과',
+  'wave-10': '웨이브 10 통과',
+  'wave-15': '웨이브 15 통과',
+  clear: '20웨이브 클리어',
+  'copy-prompt': '프롬프트 복사',
+  'share-record': '기록 공유',
+  'share-study': '공부 카드 공유',
 };
 const REFERRER_LABEL: Record<string, string> = {
   direct: '직접 접속',
@@ -81,6 +92,8 @@ const REFERRER_LABEL: Record<string, string> = {
   'naver-app': '네이버 앱',
   line: '라인',
   lab: 'Idea Lab 목록',
+  'share-record': '공유된 기록 글',
+  'share-study': '공유된 공부 글',
 };
 const referrerLabel = (r: string) =>
   REFERRER_LABEL[r] ?? (r.startsWith('lab:') ? `다른 앱 · ${appName(r.slice(4))}` : r);

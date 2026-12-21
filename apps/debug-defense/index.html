@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐛</text></svg>" />
+    <meta name="description" content="게임만 했는데 개발 용어가 익숙해지는 도트 디펜스. 버그 몬스터로부터 서버를 지키세요" />
+    <link rel="canonical" href="https://yangsanghoon.github.io/services/debug-defense/" />
+    <!-- 카카오톡 · 페이스북 공유 미리보기 (Open Graph) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content="배포전야" />
+    <meta property="og:url" content="https://yangsanghoon.github.io/services/debug-defense/" />
+    <meta property="og:title" content="배포전야" />
+    <meta property="og:description" content="게임만 했는데 개발 용어가 익숙해지는 도트 디펜스. 버그 몬스터로부터 서버를 지키세요" />
+    <meta property="og:image" content="https://yangsanghoon.github.io/services/debug-defense/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="배포전야" />
+    <meta name="twitter:description" content="게임만 했는데 개발 용어가 익숙해지는 도트 디펜스. 버그 몬스터로부터 서버를 지키세요" />
+    <meta name="twitter:image" content="https://yangsanghoon.github.io/services/debug-defense/og.png" />
+    <title>배포전야: 놀면서 배우는 개발 용어</title>
+<style>
+@font-face{font-family:Galmuri;src:url(https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Galmuri;font-weight:700;src:url(https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11-Bold.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--ink:#1f2338;--paper:#fff;--red:#f0483e;--yel:#ffd23f;--line:#1f2338;--soft:#e9eef6;--sky:#8fd16f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.55 Galmuri,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+img{image-rendering:pixelated}
+.btn{background:var(--paper);border:3px solid var(--line);border-radius:6px;box-shadow:0 4px 0 var(--line);min-height:44px;padding:6px 14px;font-weight:700}
+.btn:active{transform:translateY(4px);box-shadow:none}
+.btn:disabled{opacity:.55;cursor:default}
+.hot{background:var(--yel)}.red{background:var(--red);color:#fff}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body class="intro">
+<style>
+#app{height:100%;display:flex;flex-direction:column}
+#hud{display:flex;gap:8px;align-items:center;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));background:var(--ink);color:#fff}
+#hud .st{flex:1;max-width:260px}
+#hud small{white-space:nowrap;font-size:13px;display:flex;justify-content:space-between;line-height:1.3}
+#bar{height:12px;background:#454c6b;border-radius:3px;overflow:hidden;margin-top:3px}
+#bar i{display:block;height:100%;background:#5fe08a;transition:width .2s}
+#wv{font-weight:700;font-size:13px;line-height:1.35;flex:1.6;white-space:nowrap}
+@media(max-width:480px){#hud{gap:6px}#hud button{padding:0 4px!important;min-width:44px}}
+#hud button{background:#363d5c;color:#fff;border:0;border-radius:5px;min-width:44px;height:44px;font-size:14px;font-weight:700;padding:0 8px}
+#intel{display:flex;gap:8px;overflow-x:auto;background:#2d3350;color:#fff;padding:4px 10px;font-size:13px;align-items:center;min-height:38px}
+#intel span{display:flex;align-items:center;gap:3px;flex:none;white-space:nowrap}
+#intel b{flex:none}
+#intel img{width:26px;height:26px;object-fit:contain}
+#stage{flex:1;position:relative;overflow:hidden;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#ctl{display:grid;grid-template-columns:1fr minmax(0,1.7fr) 1fr;gap:10px;padding:10px 12px max(14px,env(safe-area-inset-bottom));background:var(--ink)}
+#ctl .btn{position:relative;overflow:hidden;min-height:60px;padding:4px 6px;line-height:1.25;border-color:#0d0f1c;box-shadow:0 4px 0 #0d0f1c}
+#ctl small{display:block;font-size:13px;font-weight:400}
+#ctl i{position:absolute;inset:0 auto 0 0;background:#1f233899;width:0}
+#toast{position:absolute;bottom:10px;left:50%;transform:translate(-50%,140%);width:min(94%,430px);background:#fff;border:3px solid var(--line);border-radius:8px;box-shadow:0 5px 0 #1f233855;padding:5px 12px;display:flex;gap:10px;align-items:center;transition:transform .28s cubic-bezier(.2,1.5,.4,1);text-align:left;font-size:14px;line-height:1.4;visibility:hidden}
+#toast.on{transform:translate(-50%,0);visibility:visible}
+#toast img{width:38px;height:38px;object-fit:contain;flex:none}
+#toast b{display:block;font-size:15px}
+#hint{position:absolute;top:6px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:5px 12px;border-radius:6px;font-size:14px;width:max-content;max-width:94%;text-align:center;pointer-events:none}
+@media(min-width:800px){#ctl{padding-inline:calc(50% - 330px)}#intel{justify-content:center}}
+</style>
+<div id="app">
+ <div id="hud">
+  <div class="st"><small><span>서버</span><span id="hp"></span></small><div id="bar"><i></i></div></div>
+  <div id="wv"></div>
+  <button id="bSpeed" aria-label="게임 속도">1배</button>
+  <button id="bMenu">메뉴</button>
+  <button id="bDex">도감</button>
+ </div>
+ <div id="intel" aria-label="이번 웨이브에 나오는 적"></div>
+ <div id="stage"><canvas id="cv" aria-label="게임 화면"></canvas>
+  <button id="toast"></button><div id="hint" hidden></div>
+ </div>
+ <div id="ctl">
+  <button class="btn" id="sRoll"><i></i>롤백<small id="tRoll">적 되돌리기</small></button>
+  <button class="btn hot" id="bSum">npm install<small id="cost"></small></button>
+  <button class="btn red" id="sFix"><i></i>핫픽스<small id="tFix">긴급 공격</small></button>
+ </div>
+</div>
+<style>
+.ov{position:fixed;inset:0;background:#1f2338b8;display:grid;place-items:center;padding:14px;overflow:auto;z-index:5}
+.box{background:#fff;border:4px solid var(--line);border-radius:10px;box-shadow:0 8px 0 #0d0f1c88;width:min(100%,560px);padding:18px;max-height:100%;overflow:auto}
+.box h2{margin:0 0 4px;font-size:22px;line-height:1.25}.box p{margin:0 0 12px}
+.intro #hud,.intro #intel,.intro #ctl{display:none}
+#title{background:#1f233866;align-items:safe center}
+#title .in{text-align:center;width:min(100%,560px)}
+#title h1{margin:0;font-size:clamp(46px,13vw,76px);line-height:1.05;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;text-shadow:0 8px 0 var(--ink)}
+#title .tag{margin:16px 0 14px;font-size:clamp(20px,5.6vw,27px);line-height:1.35;font-weight:700;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;word-break:keep-all}
+#title .how{background:#fff;border:4px solid var(--line);border-radius:10px;box-shadow:0 6px 0 var(--line);padding:14px;margin-bottom:20px;word-break:keep-all}
+#title ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#title li{background:var(--soft);border-radius:8px;padding:12px 6px;font-size:14px;line-height:1.4;display:grid;justify-items:center;align-content:start;gap:4px}
+#title li img{width:52px;height:52px;object-fit:contain}
+#title li b{font-size:16px;background:var(--yel);border-radius:4px;padding:2px 8px}
+@media(max-width:480px){#title .how{padding:12px 10px}#title ul{gap:6px}#title li{padding:10px 3px}#title li b{font-size:14px;padding:2px 5px}}
+#title .how p{margin:12px 0 0;font-size:15px;line-height:1.5}
+#title .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#title .btn{font-size:17px;min-height:52px;padding:6px 18px}
+@media(max-width:480px){#title .row{display:grid;grid-template-columns:1fr 1fr}#title .btn{padding:6px}}
+.lawn{background:#fff;border:4px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;gap:14px;text-align:left}
+#title .how{margin-bottom:12px}
+#grass{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,9px);grid-auto-columns:9px;gap:2px;flex:none}
+#grass i{background:#dfe5ee;border-radius:2px}#grass .l1{background:#a5e09a}#grass .l2{background:#5fc05a}#grass .l3{background:#2f8a44}#grass .now{outline:2px solid var(--red)}
+#title .lawn .btn{font-size:14px;padding:4px 10px;line-height:1.3;flex:none}#title .lawn p{all:unset;font-size:14px;line-height:1.5;flex:1;word-break:keep-all}
+#title .today{margin:12px 0;background:var(--ink);color:#fff;border-radius:6px;padding:7px 12px;font-size:14px;line-height:1.4;word-break:keep-all}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.lv button{min-height:44px;border:3px solid var(--line);border-radius:6px;background:#fff;font-size:14px;line-height:1.25;padding:4px}
+.lv [aria-pressed=true]{background:var(--ink);color:#fff;font-weight:700}.lv button:disabled{background:#c9d0dd;color:#4f566f;cursor:default}
+.pick.two{grid-template-columns:repeat(2,minmax(0,1fr))}.pick .ic{width:52px;height:52px}.pick .bad{color:#4f566f;font-weight:700}.pick .good{color:#1d7a3a}
+.shop{display:grid;gap:8px;margin-bottom:12px}.shop button{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:var(--soft);border:3px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.4}.shop b{font-size:16px}.shop img{width:48px}.shop button:disabled{opacity:.6;cursor:default}
+.menu{display:grid;gap:10px}
+.boss{background:radial-gradient(ellipse at center,#1a0406e8 20%,#080102fa 100%)}
+.boss::before{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 4px #f0483e;animation:alarm .9s ease-in-out infinite alternate}
+@keyframes alarm{from{opacity:.25}to{opacity:.9}}
+.boss .box{position:relative;background:#1c1013;color:#fff;border-color:var(--red);box-shadow:0 0 0 4px #000,0 0 50px #f0483e80;padding:0;display:flex;flex-direction:column;overflow:hidden;animation:slam .32s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{from{transform:scale(1.35);opacity:0}}
+.tape{height:16px;flex:none;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#111 14px 28px);background-size:39.6px 100%;animation:tape 1s linear infinite}
+@keyframes tape{to{background-position-x:39.6px}}
+.bhead{display:flex;gap:14px;align-items:center;padding:12px 16px;background:var(--red);flex:none}
+.bhead img{width:96px;height:96px;object-fit:contain;flex:none;animation:quake .16s steps(2) infinite}
+@keyframes quake{from{transform:translate(-1px,1px)}to{transform:translate(2px,-1px)}}
+.bhead strong{background:#111;color:var(--yel);padding:3px 9px;border-radius:4px;font-size:15px}
+.bhead h2{font-size:27px;margin:7px 0 0}.bhead span{font-size:15px}
+.btxt{padding:14px 16px 22px;-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),#0000);mask-image:linear-gradient(#000 calc(100% - 34px),#0000);overflow:auto;flex:1;-webkit-user-select:text;user-select:text;word-break:keep-all}
+.btxt p{font-size:16px;line-height:1.65;margin:0 0 12px}.btxt .lead{font-weight:700;font-size:17px}
+.btxt h3{margin:0 0 3px;font-size:15px;color:var(--yel)}
+.tip{display:flex;gap:10px;align-items:center;background:#3a1a1d;border-radius:8px;padding:10px 12px;margin-bottom:10px}.tip img{width:46px;flex:none}.btxt .tip p{margin:0;font-size:15px;line-height:1.5}
+.boss .btn{margin:8px 16px 16px;min-height:54px;font-size:18px;border-color:#000;box-shadow:0 4px 0 #000;flex:none}
+.pick{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pick button{background:var(--soft);border:3px solid var(--line);border-radius:8px;padding:14px 10px;text-align:left;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 0 var(--line)}
+.pick button:hover{background:#fff3bf}.pick button:active{transform:translateY(4px);box-shadow:none}
+.pick b{font-size:18px;line-height:1.3}.pick em{font-style:normal;font-weight:700;color:#b52b34;font-size:15px;line-height:1.35}
+.call{animation:call .7s infinite alternate}@keyframes call{to{outline:5px solid #ffd23f;outline-offset:2px}}.pick span{font-size:14px;line-height:1.45}
+@media(max-width:560px){.pick:not(.two){grid-template-columns:1fr}.pick.two button{padding:10px 8px}.pick.two em,.pick.two span{font-size:14px}.pick button{padding:10px 12px;gap:3px}}
+.conf{display:grid;gap:10px}
+.conf pre{margin:0;background:var(--ink);color:#fff;border-radius:6px;padding:10px 12px;font:14px/1.6 Galmuri,monospace;white-space:pre-wrap}
+.conf .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.conf .btn{display:grid;justify-items:center;gap:2px;padding:10px 6px;font-size:15px}.conf img{width:56px;height:56px;object-fit:contain}
+.end .big{font-size:44px;font-weight:700;line-height:1.1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}
+.chips button{border:2px solid var(--line);background:var(--soft);border-radius:5px;padding:4px 10px;min-height:44px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<div class="ov" id="title"><div class="in"><h1>배포전야</h1><p class="tag">게임만 했는데, 개발 용어가 익숙해져요</p>
+<div class="how"><ul><li><img data-i="npm" alt="">동료를 부르면<b>npm install</b></li><li><img data-i="rollback" alt="">적을 되돌리면<b>롤백</b></li><li><img data-i="undef" alt="">유령을 잡으면<b>undefined</b></li></ul>
+<p>외우지 않아도, 코딩을 몰라도 괜찮아요.<br>만난 용어는 도감에 모이고, 바이브 코딩에 쓸 프롬프트도 함께 받아요.</p></div>
+<div class="lv" id="lv" role="group" aria-label="난이도"></div>
+<div class="row"><button class="btn hot" id="bGo">게임 시작</button><button class="btn red" id="bDaily">오늘의 버그</button><button class="btn" id="bShop">커밋 상점</button><button class="btn" id="bDex2">용어 도감</button></div>
+<p class="today" id="today"></p>
+<div class="lawn"><div id="grass" role="img" aria-label="플레이한 날 기록"></div><p id="streak"></p><button class="btn" id="bShare">공부<br>공유</button></div>
+<p class="today">방문과 플레이 횟수를 익명으로 집계해요. 이름이나 연락처는 모으지 않아요.</p></div></div>
+<div class="ov" id="modal" role="dialog" aria-modal="true" hidden><div class="box" id="mb"></div></div>
+<style>
+#dex{place-items:stretch;padding:0;background:#fff;z-index:8;display:block}
+#dex header{position:sticky;top:0;background:var(--ink);color:#fff;z-index:2;padding:12px max(16px,calc(50% - 520px))}
+#dex h2{margin:0;font-size:22px;line-height:1.2}
+.hd{display:flex;align-items:center;gap:12px}.hd>div{flex:1;font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:10px}
+.tabs button{flex:none;min-height:44px;border:0;border-radius:5px;background:#363d5c;color:#fff;padding:0 12px;font-size:14px}
+.tabs [aria-pressed=true]{background:var(--yel);color:var(--ink);font-weight:700}
+#dex main{padding:16px max(16px,calc(50% - 520px)) 40px}
+.mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:#dff1ff;border-radius:8px;padding:14px;margin-bottom:16px}
+.mine p{grid-column:1/-1;margin:0;font-size:14px}.mine label{font-size:14px;font-weight:700}
+.mine input{width:100%;min-height:44px;font:16px Galmuri,sans-serif;border:2px solid var(--line);border-radius:5px;padding:6px 10px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
+#grid button{background:var(--soft);border:3px solid var(--line);border-radius:8px;padding:12px 8px;display:grid;justify-items:center;gap:4px;text-align:center;line-height:1.3;font-size:14px;align-content:start}
+#grid .gold{background:#ffe27a;border-color:#a86a00;box-shadow:inset 0 0 0 3px #fff6cf}#grid b{font-size:15px}#grid img{width:56px;height:56px;object-fit:contain}
+#grid .no{background:#fff;border-style:dashed;border-color:#8a93ad;color:#59617d;cursor:default}#grid .no img{filter:brightness(0);opacity:.25}
+.card .top{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.card .top img{width:84px;height:84px;object-fit:contain;background:#dff1ff;border-radius:8px;padding:6px;flex:none}
+.card h3{margin:14px 0 3px;font-size:15px}.card p{font-size:16px}
+.card pre{margin:0 0 12px;white-space:pre-wrap;background:var(--ink);color:#fff;border-radius:6px;padding:12px;font:15px/1.65 Galmuri,sans-serif;-webkit-user-select:text;user-select:text;overflow-wrap:anywhere}
+.lock{background:var(--soft);border-radius:6px;padding:12px;margin-bottom:12px}
+#detail{z-index:9}
+</style>
+<div class="ov" id="dex" hidden><header><div class="hd"><div><h2>용어 도감</h2><span id="cnt"></span></div><button class="btn" id="xDex" style="color:var(--ink)">닫기</button></div><div class="tabs" id="tabs"></div></header>
+<main><div class="mine"><p>내 프로젝트를 적어 두면 모든 프롬프트 템플릿에 자동으로 들어갑니다.</p><label>만들고 있는 앱<input id="inApp" maxlength="40" placeholder="예: 동네 산책 기록 앱"></label><label>기술 스택<input id="inStack" maxlength="60" placeholder="예: Next.js, Supabase"></label></div><div id="grid"></div></main></div>
+<div class="ov" id="detail" role="dialog" aria-modal="true" hidden><div class="box card" id="db"></div></div>
+<style>
+#share{z-index:10}#share .box{display:grid;gap:12px;-webkit-user-select:text;user-select:text}
+#share h2{margin:0}.shh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#shTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}#shTabs button{min-height:44px;border:3px solid var(--line);border-radius:6px;background:var(--soft);font-size:15px}
+#shTabs [aria-pressed=true]{background:var(--yel);font-weight:700}#shTabs button:disabled{opacity:.5}
+#shImg{display:block;width:100%;max-width:340px;margin:0 auto;border-radius:6px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;image-rendering:auto}
+#share p{margin:0;font-size:14px;text-align:center;word-break:keep-all}#shMsg{font-weight:700;color:#1d7a3a;min-height:22px}
+#shPick{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px}#shChips{display:flex;gap:6px;flex-wrap:wrap;max-height:150px;overflow:auto;margin:8px 0}
+#shChips button{min-height:44px;border:2px solid #8a93ad;background:#fff;border-radius:5px;padding:4px 10px;font-size:14px}#shChips [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#shPick label{display:flex;gap:8px;align-items:center;min-height:44px}#shP{width:22px;height:22px;accent-color:var(--ink)}
+#shTxt{width:100%;height:120px;font:16px Galmuri,sans-serif;background:#fff;color:var(--ink)}#shNone{padding:30px 0}
+</style>
+<div class="ov" id="share" role="dialog" aria-modal="true" aria-label="공유하기" hidden><div class="box"><div class="shh"><h2>공유하기</h2><button class="btn" id="shX">닫기</button></div>
+<div id="shTabs"><button data-s="st">오늘 공부한 용어</button><button data-s="rec">내 기록</button></div>
+<p id="shNone">오늘 만난 용어가 아직 없어요.<br>한 판 하거나 도감에서 카드를 읽으면 여기에 모여요.</p>
+<img id="shImg" alt=""><p id="shHow">저장 버튼이 안 되면 이미지를 길게 누르거나 화면을 캡처하세요.</p>
+<div id="shPick">담을 용어를 고르세요 (5개까지)<div id="shChips"></div><label><input type="checkbox" id="shP">복사할 글에 프롬프트도 넣기</label></div>
+<button class="btn hot" id="shCopy">복사</button><button class="btn" id="shSave">이미지 저장</button><button class="btn" id="shGo" hidden>바로 공유</button><p id="shMsg" role="status"></p><textarea id="shTxt" aria-label="복사할 글" readonly hidden></textarea></div></div>
+<script type="module" src="/src/main.ts"></script>
+</body></html>

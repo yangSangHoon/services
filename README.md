@@ -14,6 +14,7 @@
 | [🏝️ 카탄](https://yangsanghoon.github.io/services/settlers/) | 카탄 룰 보드게임. 링크로 친구와 3~4인 온라인 대결, 빈 자리는 봇 |
 | [🛡️ 버텨라, 팀장님](https://yangsanghoon.github.io/services/team-leader/) | 팀원 불만·지각·상사 지시·희망퇴직 압박을 방패로 막고 정년까지 버티는 게임 |
 | [☕ 자바 개발자 키우기](https://yangsanghoon.github.io/services/study-develop/) | 공부방·시험장·실무실을 돌며 Java·SQL·Spring을 배우고 지망생에서 아키텍트까지 승급하는 학습 게임 |
+| [🐛 배포전야](https://yangsanghoon.github.io/services/debug-defense/) | 게임만 했는데 개발 용어가 익숙해지는 도트 디펜스. 용어 카드 61장과 바이브 코딩 프롬프트 |
 
 ## 방문 통계
 

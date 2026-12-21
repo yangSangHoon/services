@@ -48,6 +48,7 @@ img{image-rendering:pixelated}
 #wv{font-weight:700;font-size:13px;line-height:1.35;flex:1.6;white-space:nowrap}
 @media(max-width:480px){#hud{gap:6px}#hud button{padding:0 4px!important;min-width:44px}}
 #hud button{background:#363d5c;color:#fff;border:0;border-radius:5px;min-width:44px;height:44px;font-size:14px;font-weight:700;padding:0 8px}
+#hud #bAuto[aria-pressed=true]{background:var(--yel);color:var(--ink)}#hud #bAuto.lk{color:#9aa3c4}
 #intel{display:flex;gap:8px;overflow-x:auto;background:#2d3350;color:#fff;padding:4px 10px;font-size:13px;align-items:center;min-height:38px}
 #intel span{display:flex;align-items:center;gap:3px;flex:none;white-space:nowrap}
 #intel b{flex:none}
@@ -74,8 +75,8 @@ img{image-rendering:pixelated}
   <div class="st"><small><span>서버</span><span id="hp"></span></small><div id="bar"><i></i></div></div>
   <div id="wv"></div>
   <button id="bSpeed" aria-label="게임 속도">1배</button>
+  <button id="bAuto" aria-pressed="false">자동</button>
   <button id="bMenu">메뉴</button>
-  <button id="bDex">도감</button>
  </div>
  <div id="intel" aria-label="이번 웨이브에 나오는 적"></div>
  <div id="stage"><canvas id="cv" aria-label="게임 화면"></canvas>

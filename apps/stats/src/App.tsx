@@ -88,6 +88,7 @@ const EVENT_LABEL: Record<string, string> = {
   resume: '하던 판 이어하기',
   retry: '팀 그대로 재도전',
   draw: '영웅 뽑기',
+  'auto-on': 'CI/CD 모드(자동) 켬',
   'hero-skill': '영웅 능력 사용',
   'next-company': '다음 회사로 진행',
   'wave-5': '웨이브 5 통과',

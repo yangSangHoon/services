@@ -22,6 +22,12 @@ n1:['........','........','........','.EE.....','EppE....','EppEEEEE','.EEEEEEE'
 inject:['........','...ggggg','..gggggg','..ggyygg','..ggykgg','..gggggg','...ggggg','.....grr','...GGGgr','..GGGggg','.gg.....','.ggggggg','..GGGGGG'],
 leak:['........','...bbbbb','..bbwwbb','.bbwbbbb','.bbbbbbb','.bbbkkbb','.bbbkkbb','.bpbbbbb','.bbbbbkk','..bbbbbb','...BBBBB','.....BBB','......BB','.......w','.......w'],
 key:['........','...ddddd','..dddddd','.ddddddd','.kkkkkkk','.kwwkkkk','.kwkkkkk','.kkkkkkk','..ssssss','...ddddd','..sddyyy','..sddyky','...ddyyy','...kk...'],
+senior:['........','..eeeeee','.eeeeeee','.eesssss','.kkkkkss','.kwwkkkk','.kwkkwkk','.kkkkkss','.sspssss','..eeeeee','..dddwwr','.sdddwwr','.sddddwr','..dddddd','...kk...'],
+hat:['....wwww','...wwwww','...wwwww','...kkkkk','wwwwwwww','..ssssss','..kkkkss','..skkkss','..spssss','...sssss','..wwwwwb','.swwwwwb','.swwwwww','..wwwwww','...dd...'],
+qa:['........','..nnnnnn','.nnnnnnn','.nnnnnss','.nnsssss','.nsskkss','.nsskkss','.nspssss','..ssssss','..tttttt','.sttwwww','.sttwkkw','..ttwwww','..tttttt','...kk...'],
+devops:['........','..oooooo','.ooooooo','.oooooyy','OOOOOOOO','.nsskkss','.nsskkss','.nspssss','..ssssss','..oooooo','.soyoyoy','.soooooo','..oooooo','..dddddd','...kk...'],
+pm:['.....m..','..mmmmmm','.mmmmmmm','.mmmssss','.mmsssss','.msskkss','.msskkss','.mspssss','.mssssss','..bbbbbb','.sbbwwww','.sbbwggw','..bbwyyw','..bbwwww','...kk...'],
+pair:['.......y','.......E','..wwwwww','.wwwwwww','.wkkkkkk','.wkttkkk','.wkttkkk','.wkkkktt','.wwwwwww','..wwwwww','...tttww','.wwttwww','.w.wwwww','...wwwww','...EE...'],
 spag:['...yyy..','.yy..yyy','yyoyyyoy','.yyyoyyy','yoyyyyyy','yywwwyyo','oywkwyyy','yywwwyoy','.yyyyyyy','yyoykkkk','.yyyykkk','rryyoyyy','eeeeeeee','.eeeeeee','..EEEEEE'],
 cors:['........','..eeeeee','.eeeeeee','.eEEEEEE','.eEkkkkk','.eEkrrkk','.eEkkkkk','.eeeeeee','..eeEeEe','RRRrrrrr','RrRrrrry','RyRrrryy','RrRrrrry','RRREEEEE','...EE...'],
 ddos:['r......r','rr....rr','.rr.rrrr','..rrrrrr','.rrrrrrr','.rrkkrrr','.rryykrr','.rryyyrr','.rrrrrrr','.rkkkkkk','.rkwkwkw','..kkkkkk','..RRRRRR','.RR..RR.','.RR..RR.'],
@@ -56,6 +62,6 @@ function mk(name){
 }
 Object.keys(ART).forEach(mk);
 // 업그레이드·조작 카드용 글자 타일
-const ICON={r0:'p0',r1:'p1',r2:'p2',r3:'p3',r4:'p4'},TILE={npm:'npm',token:'T',merge:'><',conflict:'<<<',rollback:'<<',hotfix:'FIX',log:'>_',async:'...',index:'A-Z',cdn:'CDN',cache:'HIT',lb:'LB',cicd:'CI',backup:'BAK',webhook:'HOOK',refactor:'{ }',test:'OK',monitor:'CPU',scale:'x2',oss:'OSS',friday:'FRI',stackof:'Q&A',debt:'-$',breaking:'v2',postm:'LOG',fullstack:'FULL',tsx:'TSX',caching:'HIT',rls:'RLS',micro:'MSA',seed:'$',scaleup:'+HP',boiler:'NEW',cron:'* *'},TU={};
+const ICON={r0:'p0',r1:'p1',r2:'p2',r3:'p3',r4:'p4'},TILE={npm:'npm',token:'T',merge:'><',conflict:'<<<',major:'v2',rollback:'<<',hotfix:'FIX',log:'>_',async:'...',index:'A-Z',cdn:'CDN',cache:'HIT',lb:'LB',cicd:'CI',backup:'BAK',webhook:'HOOK',refactor:'{ }',test:'OK',monitor:'CPU',scale:'x2',oss:'OSS',friday:'FRI',stackof:'Q&A',debt:'-$',breaking:'v2',postm:'LOG',fullstack:'FULL',tsx:'TSX',caching:'HIT',rls:'RLS',micro:'MSA',seed:'$',scaleup:'+HP',boiler:'NEW',cron:'* *'},TU={};
 function tile(id){if(TU[id])return TU[id];const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),[hi,lo]={act:'cC',up:'yo',event:'oO',combo:'gG',shop:'vV'}[CARDS[id].k];x.fillStyle=PAL.k;x.fillRect(6,0,84,96);x.fillRect(0,6,96,84);x.fillStyle=PAL[hi];x.fillRect(8,8,80,72);x.fillStyle=PAL[lo];x.fillRect(8,78,80,10);const s=TILE[id];x.fillStyle=PAL.k;x.font='900 '+[0,56,44,32,25][s.length]+'px ui-monospace,Menlo,Consolas,monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(s,48,46);return TU[id]=c.toDataURL()}
 export const icon=id=>TILE[id]?tile(id):(SPR[id]||SPR[ICON[id]]).url;

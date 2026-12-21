@@ -58,6 +58,10 @@ img{image-rendering:pixelated}
 #ctl .btn{position:relative;overflow:hidden;min-height:60px;padding:4px 6px;line-height:1.25;border-color:#0d0f1c;box-shadow:0 4px 0 #0d0f1c}
 #ctl small{display:block;font-size:13px;font-weight:400}
 #ctl i{position:absolute;inset:0 auto 0 0;background:#1f233899;width:0}
+#heroes{display:flex;gap:8px;background:var(--ink);padding:8px 12px 0;justify-content:center}
+#heroes button{flex:1;max-width:330px;position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;text-align:left;min-height:48px;background:#5b3fb8;color:#fff;border:3px solid #ffd23f;border-radius:6px;padding:3px 8px;font-size:14px;line-height:1.25;font-weight:700}
+#heroes small{display:block;font-size:13px;font-weight:400}#heroes img{width:36px;height:36px;object-fit:contain;flex:none}#heroes i{position:absolute;inset:0 auto 0 0;width:0;background:#0d0f1cb0}#heroes button.rdy{background:#7a52e8}
+@media(min-width:800px){#heroes{padding-inline:calc(50% - 330px)}}
 #toast{position:absolute;bottom:10px;left:50%;transform:translate(-50%,140%);width:min(94%,430px);background:#fff;border:3px solid var(--line);border-radius:8px;box-shadow:0 5px 0 #1f233855;padding:5px 12px;display:flex;gap:10px;align-items:center;transition:transform .28s cubic-bezier(.2,1.5,.4,1);text-align:left;font-size:14px;line-height:1.4;visibility:hidden}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 #toast img{width:38px;height:38px;object-fit:contain;flex:none}
@@ -77,6 +81,7 @@ img{image-rendering:pixelated}
  <div id="stage"><canvas id="cv" aria-label="게임 화면"></canvas>
   <button id="toast"></button><div id="hint" hidden></div>
  </div>
+ <div id="heroes" hidden></div>
  <div id="ctl">
   <button class="btn" id="sRoll"><i></i>롤백<small id="tRoll">적 되돌리기</small></button>
   <button class="btn hot" id="bSum">npm install<small id="cost"></small></button>
@@ -100,20 +105,25 @@ img{image-rendering:pixelated}
 @media(max-width:480px){#title .how{padding:12px 10px}#title ul{gap:6px}#title li{padding:10px 3px}#title li b{font-size:14px;padding:2px 5px}}
 #title .how p{margin:12px 0 0;font-size:15px;line-height:1.5}
 #title .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#bGo small{display:block;font-size:13px;font-weight:400;line-height:1.2}
 #title .btn{font-size:17px;min-height:52px;padding:6px 18px}
-@media(max-width:480px){#title .row{display:grid;grid-template-columns:1fr 1fr}#title .btn{padding:6px}}
+@media(max-width:480px){#title .row{display:grid;grid-template-columns:1fr 1fr}#bGo,#bNew:not([hidden])~#bDex2{grid-column:1/-1}#title .btn{padding:6px}}
 .lawn{background:#fff;border:4px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;gap:14px;text-align:left}
 #title .how{margin-bottom:12px}
 #grass{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,9px);grid-auto-columns:9px;gap:2px;flex:none}
 #grass i{background:#dfe5ee;border-radius:2px}#grass .l1{background:#a5e09a}#grass .l2{background:#5fc05a}#grass .l3{background:#2f8a44}#grass .now{outline:2px solid var(--red)}
 #title .lawn .btn{font-size:14px;padding:4px 10px;line-height:1.3;flex:none}#title .lawn p{all:unset;font-size:14px;line-height:1.5;flex:1;word-break:keep-all}
 #title .today{margin:12px 0;background:var(--ink);color:#fff;border-radius:6px;padding:7px 12px;font-size:14px;line-height:1.4;word-break:keep-all}
-.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.lv{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 12px)/3);gap:6px;margin-bottom:12px;overflow-x:auto}
 .lv button{min-height:44px;border:3px solid var(--line);border-radius:6px;background:#fff;font-size:14px;line-height:1.25;padding:4px}
 .lv [aria-pressed=true]{background:var(--ink);color:#fff;font-weight:700}.lv button:disabled{background:#c9d0dd;color:#4f566f;cursor:default}
 .pick.two{grid-template-columns:repeat(2,minmax(0,1fr))}.pick .ic{width:52px;height:52px}.pick .bad{color:#4f566f;font-weight:700}.pick .good{color:#1d7a3a}
 .shop{display:grid;gap:8px;margin-bottom:12px}.shop button{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:var(--soft);border:3px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.4}.shop b{font-size:16px}.shop img{width:48px}.shop button:disabled{opacity:.6;cursor:default}
 .menu{display:grid;gap:10px}
+.hs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.hs button{display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;background:var(--soft);border:3px solid var(--line);border-radius:8px;padding:8px 6px;font-size:13px;line-height:1.4;word-break:keep-all}
+.hs b{font-size:15px}.hs em{font-style:normal;font-weight:700;color:#5b3fb8}.hs img{width:56px;height:56px;object-fit:contain}.hs [aria-pressed=true]{background:#ffe27a;box-shadow:inset 0 0 0 3px #7a52e8}.hs .no{border-style:dashed;color:#59617d;cursor:default}.hs .no img{filter:brightness(0);opacity:.25}
+@media(min-width:560px){.hs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.draw{text-align:center}.draw img{width:150px;height:150px;object-fit:contain;animation:pop .5s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{transform:scale(0) rotate(-30deg)}}
 .boss{background:radial-gradient(ellipse at center,#1a0406e8 20%,#080102fa 100%)}
 .boss::before{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 4px #f0483e;animation:alarm .9s ease-in-out infinite alternate}
 @keyframes alarm{from{opacity:.25}to{opacity:.9}}
@@ -150,7 +160,7 @@ img{image-rendering:pixelated}
 <div class="how"><ul><li><img data-i="npm" alt="">동료를 부르면<b>npm install</b></li><li><img data-i="rollback" alt="">적을 되돌리면<b>롤백</b></li><li><img data-i="undef" alt="">유령을 잡으면<b>undefined</b></li></ul>
 <p>외우지 않아도, 코딩을 몰라도 괜찮아요.<br>만난 용어는 도감에 모이고, 바이브 코딩에 쓸 프롬프트도 함께 받아요.</p></div>
 <div class="lv" id="lv" role="group" aria-label="난이도"></div>
-<div class="row"><button class="btn hot" id="bGo">게임 시작</button><button class="btn red" id="bDaily">오늘의 버그</button><button class="btn" id="bShop">커밋 상점</button><button class="btn" id="bDex2">용어 도감</button></div>
+<div class="row"><button class="btn hot" id="bGo">게임 시작</button><button class="btn" id="bNew" hidden>새로 시작</button><button class="btn red" id="bDaily">오늘의 버그</button><button class="btn" id="bHero">영웅</button><button class="btn" id="bShop">커밋 상점</button><button class="btn" id="bDex2">용어 도감</button></div>
 <p class="today" id="today"></p>
 <div class="lawn"><div id="grass" role="img" aria-label="플레이한 날 기록"></div><p id="streak"></p><button class="btn" id="bShare">공부<br>공유</button></div>
 <p class="today">방문과 플레이 횟수를 익명으로 집계해요. 이름이나 연락처는 모으지 않아요.</p></div></div>

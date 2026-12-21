@@ -25,6 +25,13 @@ for (const app of apps) {
   fs.cpSync(path.join(app.dir, 'dist'), path.join(out, app.slug), { recursive: true });
 }
 
+// 통계 대시보드를 서비스마다 <slug>/stats/ 로도 올린다. 화면이 주소를 보고 그 서비스 기록만 보여준다.
+if (!only) {
+  for (const app of apps.filter((a) => !a.lab.unlisted)) {
+    fs.cpSync(path.join(out, 'stats'), path.join(out, app.slug, 'stats'), { recursive: true });
+  }
+}
+
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 fs.writeFileSync(path.join(out, 'index.html'), renderIndex(apps));
 console.log(`\n✔ ${apps.length}개 앱 → site/`);

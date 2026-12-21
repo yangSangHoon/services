@@ -20,6 +20,7 @@
 
 [📊 /services/stats/](https://yangsanghoon.github.io/services/stats/) — 앱별 순방문자·유입 경로·앱 안 이벤트 대시보드(관리자만, 목록에는 안 보임).
 
+- 서비스 하나만 보려면 주소 뒤에 `stats/` 를 붙인다. 예: `/services/debug-defense/stats/` (`scripts/build-all.mjs` 가 같은 대시보드를 앱마다 복사)
 - 앱은 `main.tsx` 에서 `track('<slug>')` 한 줄로 방문을 남긴다(템플릿에 포함). 앱 안 이벤트는 `track('<slug>', 'share')` 처럼.
 - 데이터: `lab_visits` 테이블 + `lab_track` / `lab_stats` RPC (`supabase/migrations/20261013030000_lab_stats.sql`).
 - 관리자 등록: `insert into public.lab_admins (user_id) select id from auth.users where email = '<이메일>';`

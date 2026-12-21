@@ -23,10 +23,19 @@ type Stats = {
 
 /** 저장소의 apps/<slug>/package.json "lab" 정보(제목·이모지)를 빌드 때 모은다 */
 const META = Object.fromEntries(
-  Object.entries(import.meta.glob<{ title: string; emoji: string }>('../../*/package.json', { eager: true, import: 'lab' })).map(
+  Object.entries(import.meta.glob<{ title: string; emoji: string; unlisted?: boolean }>('../../*/package.json', { eager: true, import: 'lab' })).map(
     ([path, lab]) => [path.split('/')[2], lab],
   ),
 );
+/** /services/<slug>/stats/ 로 열면 그 서비스 기록만 보여준다. /services/stats/ 는 전체 */
+const ONLY = (() => {
+  const parts = location.pathname.split('/').filter(Boolean);
+  const slug = parts[parts.lastIndexOf('stats') - 1];
+  return slug && slug !== 'stats' && META[slug] ? slug : null;
+})();
+const SERVICES = Object.keys(META)
+  .filter((s) => !META[s].unlisted)
+  .sort((a, b) => META[a].title.localeCompare(META[b].title, 'ko'));
 const appName = (slug: string) => (META[slug] ? `${META[slug].emoji} ${META[slug].title}` : slug);
 
 const PALETTE = ['#5b4bdb', '#e8592f', '#1f9d63', '#d6a01d', '#d93a7a', '#2f8fd9'];
@@ -126,7 +135,7 @@ function Shell({ children }: { children?: React.ReactNode }) {
   return (
     <main className="page">
       <header className="head">
-        <h1>📊 방문 통계</h1>
+        <h1>{ONLY ? `${appName(ONLY)} 방문 기록` : '📊 방문 통계'}</h1>
       </header>
       {children}
     </main>
@@ -201,7 +210,7 @@ function Dashboard({ email }: { email: string }) {
   return (
     <main className="page">
       <header className="head">
-        <h1>📊 방문 통계</h1>
+        <h1>{ONLY ? `${appName(ONLY)} 방문 기록` : '📊 방문 통계'}</h1>
         <div className="head-actions">
           <button className="ghost" onClick={load} disabled={loading} aria-label="새로고침">
             {loading ? '…' : '↻'}
@@ -211,6 +220,8 @@ function Dashboard({ email }: { email: string }) {
           </button>
         </div>
       </header>
+
+      <ServicePicker />
 
       {error === 'not-admin' && (
         <div className="card">
@@ -233,10 +244,10 @@ function Dashboard({ email }: { email: string }) {
             ))}
           </div>
 
-          <Summary stats={stats} />
-          <TrendChart stats={stats} colors={colors} />
+          {ONLY ? <AppDetail slug={ONLY} stats={stats} /> : <Summary stats={stats} />}
+          {!ONLY && <TrendChart stats={stats} colors={colors} />}
 
-          {stats.apps.length === 0 ? (
+          {ONLY ? null : stats.apps.length === 0 ? (
             <p className="card muted">아직 기록이 없어요. 배포된 앱에 접속하면 여기에 쌓여요.</p>
           ) : (
             <div className="apps">
@@ -252,6 +263,141 @@ function Dashboard({ email }: { email: string }) {
         </>
       )}
     </main>
+  );
+}
+
+/** 서비스 고르기: 고르면 그 서비스의 /stats/ 로 이동 */
+function ServicePicker() {
+  const root = ONLY ? '../../' : '../';
+  return (
+    <label className="picker">
+      <span className="muted small">서비스</span>
+      <select value={ONLY ?? ''} onChange={(e) => location.assign(e.target.value ? `${root}${e.target.value}/stats/` : `${root}stats/`)}>
+        <option value="">전체 보기</option>
+        {SERVICES.map((s) => (
+          <option key={s} value={s}>
+            {appName(s)}
+          </option>
+        ))}
+      </select>
+      {ONLY && (
+        <a className="small" href="../" target="_blank" rel="noreferrer">
+          서비스 열기 ↗
+        </a>
+      )}
+    </label>
+  );
+}
+
+const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** 서비스 하나의 상세 기록 */
+function AppDetail({ slug, stats }: { slug: string; stats: Stats }) {
+  const row = stats.apps.find((a) => a.app === slug) ?? {
+    app: slug,
+    today_visitors: 0,
+    week_visitors: 0,
+    period_visitors: 0,
+    period_views: 0,
+    total_visitors: 0,
+  };
+  const only: Stats = { ...stats, apps: [row] };
+  const days = stats.daily.filter((d) => d.app === slug).sort((a, b) => b.day.localeCompare(a.day));
+  const events = stats.events.filter((e) => e.app === slug).sort((a, b) => b.visitors - a.visitors);
+  const refs = stats.referrers.filter((r) => r.app === slug);
+  const dayMax = Math.max(1, ...days.map((d) => d.visitors));
+  const refMax = Math.max(1, ...refs.map((r) => r.visitors));
+  const people = Math.max(1, row.period_visitors);
+  const items = [
+    { label: '오늘 방문자', value: row.today_visitors },
+    { label: '최근 7일', value: row.week_visitors },
+    { label: `최근 ${stats.days}일`, value: row.period_visitors },
+    { label: '지금까지 전체', value: row.total_visitors },
+  ];
+
+  return (
+    <>
+      <section className="summary">
+        {items.map((it) => (
+          <div key={it.label} className="card stat">
+            <span className="muted small">{it.label}</span>
+            <strong>
+              <PopNumber value={`${it.value.toLocaleString()}명`} />
+            </strong>
+          </div>
+        ))}
+      </section>
+
+      {row.total_visitors === 0 && <p className="card muted">아직 방문 기록이 없어요. 배포된 서비스에 누군가 접속하면 여기에 쌓여요.</p>}
+
+      <TrendChart stats={only} colors={{ [slug]: PALETTE[0] }} />
+
+      <div className="detail" style={{ '--c': PALETTE[0] } as React.CSSProperties}>
+        <section className="card">
+          <h2>날짜별 접속</h2>
+          {days.length === 0 ? (
+            <p className="muted small">최근 {stats.days}일 동안 접속이 없어요.</p>
+          ) : (
+            <ul className="days">
+              {days.map((d) => (
+                <li key={d.day}>
+                  <span>
+                    {Number(d.day.slice(5, 7))}/{Number(d.day.slice(8))} ({WEEKDAY[new Date(`${d.day}T00:00:00Z`).getUTCDay()]})
+                  </span>
+                  <span className="bar">
+                    <i style={{ width: `${(d.visitors / dayMax) * 100}%` }} />
+                  </span>
+                  <b>{d.visitors}명</b>
+                  <span className="muted small">{d.views}번</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card">
+          <h2>어디서 왔나</h2>
+          {refs.length === 0 ? (
+            <p className="muted small">아직 기록이 없어요.</p>
+          ) : (
+            <ul className="refs">
+              {refs.map((r) => (
+                <li key={r.referrer}>
+                  <span className="ref-name" title={referrerLabel(r.referrer)}>
+                    {referrerLabel(r.referrer)}
+                  </span>
+                  <span className="bar">
+                    <i style={{ width: `${(r.visitors / refMax) * 100}%` }} />
+                  </span>
+                  <b>{r.visitors}</b>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card">
+          <h2>들어와서 한 일</h2>
+          {events.length === 0 ? (
+            <p className="muted small">아직 기록이 없어요.</p>
+          ) : (
+            <ul className="days">
+              {events.map((e) => (
+                <li key={e.event}>
+                  <span>{EVENT_LABEL[e.event] ?? e.event}</span>
+                  <span className="bar">
+                    <i style={{ width: `${Math.min(100, (e.visitors / people) * 100)}%` }} />
+                  </span>
+                  <b>{e.visitors}명</b>
+                  <span className="muted small">{e.count}회</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {events.length > 0 && <p className="muted small note">막대는 최근 {stats.days}일 방문자 중 그 행동을 한 사람의 비율이에요.</p>}
+        </section>
+      </div>
+    </>
   );
 }
 
@@ -353,8 +499,8 @@ function AppCard({ row, stats, color }: { row: AppRow; stats: Stats; color: stri
     <section className="card app" style={{ '--c': color } as React.CSSProperties}>
       <div className="app-head">
         <h2>{appName(row.app)}</h2>
-        <a className="muted small" href={`../${row.app}/`} target="_blank" rel="noreferrer">
-          열기 ↗
+        <a className="small" href={`../${row.app}/stats/`}>
+          자세히 보기
         </a>
       </div>
       <dl className="nums">

@@ -13,6 +13,8 @@ const U={
 const HERO={senior:40,hat:45,qa:40,devops:45,pm:45,pair:70,spag:35,cors:50,ddos:40,schema:50,bill:45},GACHA=['senior','hat','qa','devops','pm','pair'],DRAW=25;
 const HU={senior:[16,.9,120,'#d3dce8'],hat:[13,.6,130,'#ffffff'],qa:[14,.8,120,'#2fcfa8'],devops:[15,.9,115,'#ff9a3c'],pm:[12,.8,115,'#ff7db8'],pair:[8,.35,120,'#2fcfa8'],spag:[12,.6,110,'#ffd23f'],cors:[26,1.5,105,'#f0483e'],ddos:[7,.3,125,'#f0483e'],schema:[13,1.6,140,'#2fcfa8',50],bill:[34,1.9,120,'#ffd23f',36]};
 for(const k in HU){const [dmg,cd,rg,col,splash]=HU[k];U[k]={dmg,cd,rg,col,splash}}
+// 사거리를 넓혀 어디에 서 있어도 대부분 공격하게 한다(배치 부담 줄이기). 대신 공격력을 조금 낮춘다
+for(const k in U){U[k].rg*=2.2;U[k].dmg*=.88}
 const TIER=[0,1,2.3,5.2,11.5,25,55],MAXT=60;
 // 별 6개를 넘으면 버전이 오른다: 7 = v2 별 1개
 const pw=t=>t<=6&&Number.isInteger(t)?TIER[t]:55*2.2**(t-6),ver=t=>Math.ceil(t/6),star=t=>(t-1)%6+1;

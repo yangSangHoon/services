@@ -200,6 +200,7 @@ const mname = (m) => (m ? `${m}월` : '연간');
 /* 앱 안 브라우저(카톡·인스타 등)는 파일 저장을 막는 일이 많아 따로 안내한다 */
 const UA = navigator.userAgent, inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|DaumApps|everytimeApp|; wv\)/i.test(UA) || (/iPhone|iPad/.test(UA) && !/Safari\//.test(UA));
 const touch = isPhone || /iPhone|iPad|Android/.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA));
+const appName = /KAKAOTALK/i.test(UA) ? '카카오톡' : /Instagram/i.test(UA) ? '인스타그램' : /NAVER/i.test(UA) ? '네이버 앱' : /FBAN|FBAV/.test(UA) ? '페이스북' : '이 앱';
 let out = null;
 const dataUrl = (b) => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); });
 /* 만든 파일을 먼저 보여 준다. 휴대폰은 여기서 다시 눌러야 공유 창이 확실히 열린다 */
@@ -208,20 +209,20 @@ async function give(blob, name) {
   const pdf = blob.type === 'application/pdf', u = URL.createObjectURL(blob); out = { u, f: new File([blob], name, { type: blob.type }) };
   $('oImg').hidden = pdf; if (!pdf) $('oImg').src = touch ? await dataUrl(blob) : u; else $('oImg').removeAttribute('src');
   $('oLink').href = u; $('oLink').download = name;
-  const can = touch && navigator.canShare?.({ files: [out.f] }); $('oShare').hidden = !can; $('oLink').classList.toggle('hot', !can);
+  const can = touch && navigator.canShare?.({ files: [out.f] }); $('oShare').hidden = !can; $('oLink').classList.toggle('hot', !can); $('oLink').hidden = inApp; $('oOut').classList.toggle('hot', inApp && !can);
   $('oOut').hidden = !inApp;
-  $('oTip').textContent = inApp ? (pdf ? '지금 열린 앱 안에서는 PDF 저장이 막힐 수 있어요. 아래 버튼으로 다른 브라우저에서 열어 주세요.' : '이미지를 길게 눌러 저장해 주세요. 안 되면 아래 버튼으로 다른 브라우저에서 열어 주세요.') : touch ? (pdf ? '아래 버튼을 눌러 저장하세요.' : '아래 버튼을 누르거나, 이미지를 길게 눌러 사진에 저장하세요.') : '다운로드 폴더를 확인해 주세요. 파일이 없으면 아래 버튼을 다시 누르거나, 이미지를 오른쪽 클릭해 저장하세요.';
+  $('oTip').textContent = inApp ? `${appName} 안에서는 파일 저장이 막혀 있어요. ${pdf ? '' : '이미지를 길게 눌러 저장해 보고, 안 되면 '}기본 브라우저로 열어 주세요. 옮겨 가면 사진은 다시 넣어야 해요.` : touch ? (pdf ? '아래 버튼을 눌러 저장하세요.' : '아래 버튼을 누르거나, 이미지를 길게 눌러 사진에 저장하세요.') : '다운로드 폴더를 확인해 주세요. 파일이 없으면 아래 버튼을 다시 누르거나, 이미지를 오른쪽 클릭해 저장하세요.';
   if (pdf && !touch) $('oTip').textContent = '다운로드 폴더를 확인해 주세요. 파일이 없으면 아래 버튼을 다시 눌러 주세요.';
   $('out').showModal(); if (!touch) $('oLink').click();
 }
 $('oShare').onclick = async () => { try { await navigator.share({ files: [out.f] }); } catch (e) { if (e.name !== 'AbortError') $('oLink').click(); } };
 $('oClose').onclick = () => $('out').close();
-$('oOut').onclick = async () => {
-  const here = location.href.split('#')[0];
-  if (/KAKAOTALK/i.test(UA)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(here);
-  else if (/Android/.test(UA)) location.href = `intent://${here.replace(/^https?:\/\//, '')}#Intent;scheme=https;end`;
-  else { try { await navigator.clipboard.writeText(here); $('oTip').textContent = '주소를 복사했어요. 사파리를 열어 주소창에 붙여 넣어 주세요.'; } catch { $('oTip').textContent = '사파리에서 이 주소를 열어 주세요: ' + here; } }
-};
+async function leave(say) {
+  if (window.openOutside()) return;
+  const here = location.href.split('#')[0]; try { await navigator.clipboard.writeText(here); say('주소를 복사했어요. 사파리를 열어 주소창에 붙여 넣어 주세요.'); } catch { say('사파리에서 이 주소를 열어 주세요: ' + here); }
+}
+$('oOut').onclick = () => leave((t) => ($('oTip').textContent = t)); $('inOut').onclick = () => leave(toast);
+if (inApp) { $('inT').textContent = `${appName} 안에서는 파일을 저장할 수 없어요.`; $('inapp').hidden = false; }
 async function run(b, ev, f) { const t = b.textContent; document.querySelectorAll('#side button').forEach((x) => (x.disabled = true)); try { b.textContent = '만드는 중'; await Promise.race([fonts(true), new Promise((r) => setTimeout(r, 5000))]); await new Promise((r) => setTimeout(r, 40)); await f((s) => (b.textContent = s)); track(APP, ev); } catch (e) { console.error(e); toast('만들지 못했어요. 크기를 줄여 다시 해 주세요.'); } finally { document.querySelectorAll('#side button').forEach((x) => (x.disabled = false)); b.textContent = t; $('undo').disabled = !undo.length; sync(); } }
 const big = (m, W, H, x) => { const c = draw(mk(1, 1), W, H, m, false, x); fxCache.clear(); return c; };
 const paperPx = (dpi) => { const [a, b] = mm(), k = Math.min(dpi / 25.4, 4000 / Math.max(a, b)); return [Math.round(a * k), Math.round(b * k)]; };

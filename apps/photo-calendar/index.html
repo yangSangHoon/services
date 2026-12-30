@@ -2,6 +2,23 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      /* 카카오톡 안 브라우저는 파일 저장을 막는다. 사진을 넣기 전에 기본 브라우저로 넘긴다(한 번만 자동) */
+      (function () {
+        var ua = navigator.userAgent, kakao = /KAKAOTALK/i.test(ua), line = /\bLine\//i.test(ua), u = new URL(location.href);
+        if (!u.searchParams.get('utm_source') && (kakao || line)) u.searchParams.set('utm_source', kakao ? 'kakaotalk' : 'line');
+        window.openOutside = function () {
+          if (kakao) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(u.href);
+          else if (line) { u.searchParams.set('openExternalBrowser', '1'); location.href = u.href; }
+          else if (/Android/.test(ua)) location.href = 'intent://' + u.href.split('#')[0].replace(/^https?:\/\//, '') + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+          else return false;
+          return true;
+        };
+        if (!kakao && !line) return;
+        try { if (sessionStorage.getItem('photo-calendar:out')) return; sessionStorage.setItem('photo-calendar:out', '1'); } catch (e) { return; }
+        addEventListener('DOMContentLoaded', function () { setTimeout(window.openOutside, 60); });
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📅</text></svg>" />
     <meta name="description" content="사진만 넣으면 2027년 달력 완성. 계절·월별·수묵화·만화 등 프레임 32종, 인쇄와 배경화면까지" />
@@ -25,7 +42,8 @@
     <title>사진 달력 2027: 내 사진으로 만드는 달력</title>
   </head>
   <body>
-    <main>
+    <div id="inapp" hidden><p><b id="inT"></b> 사진을 넣기 전에 기본 브라우저로 열어 주세요.</p><button class="hot" id="inOut">기본 브라우저로 열기</button></div>
+<main>
 <div id="stage">
   <header><h1>사진 달력 2027</h1><button id="next">다음 프레임</button></header>
   <div id="wrap"><canvas id="cv" tabindex="0" role="img" aria-label="달력 미리보기"></canvas><div id="grip" title="끌어서 달력 높이 바꾸기" aria-hidden="true" hidden></div><span id="busy" role="status">그리는 중</span></div>
@@ -83,7 +101,7 @@
 <label class="chk"><input type="checkbox" id="iOk" required>직접 만들었거나 사용해도 되는 내용이에요</label><button class="hot" id="iSend">의견 보내기</button><p id="iMsg" role="status"></p></form></div></div>
 <div id="inbox" hidden><h2>받은 의견</h2><p id="inMsg"></p><ul id="box"></ul></div>
 <footer>공휴일은 우주항공청 2027년 월력요항 기준이에요. 임시공휴일은 나중에 추가될 수 있어요. 방문과 저장 횟수를 익명으로 집계해요. <a href="#ideas">운영자용 의견함</a></footer>
-<div id="msg" role="status" hidden></div><dialog id="out" aria-labelledby="oT"><h2 id="oT">완성됐어요</h2><img id="oImg" alt="완성된 달력"><p id="oTip"></p><button class="hot" id="oShare">사진에 저장하거나 보내기</button><a class="btn" id="oLink">파일로 저장</a><button id="oOut">다른 브라우저로 열기</button><button id="oClose">닫기</button></dialog><div id="print"></div>
+<div id="msg" role="status" hidden></div><dialog id="out" aria-labelledby="oT"><h2 id="oT">완성됐어요</h2><img id="oImg" alt="완성된 달력"><p id="oTip"></p><button class="hot" id="oShare">사진에 저장하거나 보내기</button><a class="btn" id="oLink">파일로 저장</a><button id="oOut">기본 브라우저로 열기</button><button id="oClose">닫기</button></dialog><div id="print"></div>
 <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

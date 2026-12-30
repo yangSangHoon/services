@@ -16,10 +16,11 @@ const PRE = { 원본: [0, 0, 0, 0], 화사하게: [12, 6, 18, 4], 따뜻하게: 
 const EMO = [...'🎂🎉🎁❤️💕⭐🌟🌸🌷🌻🍀🍁❄️⛄🎄🌙☀️🌈☁️🐑🐶🐱🐰🧸👶👨‍👩‍👧💍✈️🏖️🏕️⚽🎓📚☕🍰🥂👑🎀😊😍🥳'.matchAll(/\p{Extended_Pictographic}\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*/gu)].map((m) => m[0]);
 
 /* ───────── 상태 ───────── */
-const S = { tpl: 'ink', fxn: 'auto', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 92, ah: 100, aw: 100, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
+const S = { tpl: 'mini', fxn: 'auto', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 100, ah: 100, aw: 100, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* 저장소를 못 쓰면 기본값 */ }
-if (S.tpl !== 'bymonth' && !TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'ink';
+if (S.tpl !== 'bymonth' && !TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'mini';
 if (S.v < 2) { S.sample = 'ai'; S.v = 2; }
+if (S.v < 3) { if (S.alpha === 92) S.alpha = 100; S.v = 3; }
 if (!PEOPLE[S.sample] && S.sample !== 'ai') S.sample = 'woman';
 if (!PAPER[S.size]) S.size = 'a4';
 if (!FILTERS.some((f) => f[0] === S.fxn)) S.fxn = 'auto';
@@ -84,7 +85,7 @@ const pushUndo = () => { undo.push(JSON.stringify(S.deco)); if (undo.length > 30
 function marksMap() { const o = {}; for (const k of S.marks) for (const [m, d] of k.lun ? fromLunar(k.m, k.d) : [[k.m, k.d]]) { const id = m + '-' + d; o[id] = o[id] ? o[id] + '·' + k.t : k.t; } return o; }
 /* 손대지 않은 사진은, 가로 화면이면 아래쪽이 달력에 가리므로 위쪽을 보여 준다 */
 const posOf = (m, wide) => S.pos[m] || [100, 50, wide ? 14 : 50];
-const opts = (m, t = T(m), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, ah: S.ah / 100, aw: S.aw / 100, white: S.white, fxn: S.fxn, fx: live ? 0 : S.fx / 100, fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
+const opts = (m, t = T(m), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, ah: S.ah / 100, aw: S.aw / 100, white: S.white, fxn: S.fxn, fx: S.fx / 100, live, fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
 function mm() { let [, w, h] = PAPER[S.size]; if (S.size === 'custom') [w, h] = [S.cw, S.ch]; return S.land ? [h, w] : [w, h]; }
 const curPos = () => { const [a, b] = mm(); return posOf(S.month, a > b * 1.15); };
 function draw(c, W, H, m, small, x) { const p = photoOf(m); render(c, W, H, adjust(p, small), p.id + S.f, opts(m, T(m), x, W > H * 1.15)); drawDeco(c.getContext('2d'), W, H, m); return c; }
@@ -126,7 +127,7 @@ function sync() {
   $('smp').querySelectorAll('button').forEach((b) => press(b, b.dataset.s === S.sample));
   setR('alpha', S.alpha, '%'); setR('ah', S.ah, '%'); setR('aw', S.aw, '%'); $('aReset').disabled = S.ah === 100 && S.aw === 100; setR('fx', S.fx, '%'); $('fx').disabled = fxNow() === 'none';
   ['b', 'c', 's', 'w'].forEach((k, i) => setR(k, S.f[i])); $('presets').querySelectorAll('button').forEach((b) => press(b, PRE[b.textContent].join() === S.f.join()));
-  const p = curPos(); setR('zoom', p[0], '%'); setR('px', p[1]); setR('py', p[2]);
+  const p = curPos(); setR('zoom', p[0], '%'); setR('px', Math.round(p[1])); setR('py', Math.round(p[2])); $('rPos').disabled = !S.pos[S.month]; $('rAll').disabled = !Object.keys(S.pos).length; $('rPos').textContent = S.month ? `${S.month}월 사진 처음으로` : '연간 사진 처음으로'; $('tip').hidden = !!S.tip;
   for (const k of ['names', 'lunar', 'mon']) $(k).checked = S[k];
   $('oneT').textContent = S.month ? `${S.month}월 사진만 바꾸기` : '연간 사진만 바꾸기'; $('samples').hidden = hasOwn(); $('clear').hidden = !hasOwn();
   $('size').value = S.size; $('cust').hidden = S.size !== 'custom'; $('cw').value = S.cw; $('ch').value = S.ch; const [a, b] = mm(); $('turn').textContent = a > b ? '세로로 돌리기' : '가로로 돌리기'; $('turn').disabled = a === b; $('paper').textContent = `${a}×${b}mm`; $('margin').value = S.margin;
@@ -166,9 +167,9 @@ $('files').onchange = async (e) => { const f = [...e.target.files]; e.target.val
 addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => { e.preventDefault(); if (e.target.id !== 'iImg') take(e.dataTransfer.files); });
 $('clear').onclick = async () => { for (const k in photos) delete photos[k]; S.pos = {}; await idb('readwrite', (s) => s.clear()); refresh(true); toast('이 브라우저에 있던 사진을 모두 지웠어요.'); };
 
-const FN = [...new Set(TEMPLATES.map((t) => t.f))]; $('eFont').append(...FN.map((f) => new Option(f === 'Jua' ? '주아' : TEMPLATES.find((t) => t.f === f).name + ' 글씨', f)));
+const FN = [['Jua', '주아'], ['Gaegu', '개구쟁이'], ['Nanum Pen Script', '나눔 펜'], ['Nanum Brush Script', '나눔 붓'], ['Gowun Batang', '고운 바탕'], ['Black Han Sans', '검은 고딕'], ['Do Hyeon', '도현'], ['Bagel Fat One', '베이글'], ['Song Myung', '송명']]; $('eFont').append(...FN.map(([f, n]) => new Option(n, f)));
 function add(it) { pushUndo(); const n = items().length; sel = { x: 0.5 + ((n % 3) - 1) * 0.18, y: 0.2 + (n % 4) * 0.06, rot: 0, ...it }; (S.deco[S.month] ||= []).push(sel); refresh(); }
-$('addTxt').onclick = () => { const t = $('txt').value.trim(); if (!t) return $('txt').focus(); add({ k: 't', t, size: 9, col: '#c92a1b', font: T().f }); $('txt').value = ''; }; $('txt').onkeydown = (e) => e.key === 'Enter' && !e.isComposing && $('addTxt').click();
+$('addTxt').onclick = () => { const t = $('txt').value.trim(); if (!t) return $('txt').focus(); add({ k: 't', t, size: 9, col: '#c92a1b', font: 'Jua' }); $('txt').value = ''; }; $('txt').onkeydown = (e) => e.key === 'Enter' && !e.isComposing && $('addTxt').click();
 $('emo').append(...EMO.map((e) => btn(e, () => add({ k: 'e', t: e, size: 12 }))));
 const ed = (id, f) => { $(id).onpointerdown = pushUndo; $(id).oninput = (e) => { if (sel) { f(e.target.value); refresh(); } }; }; ed('eSize', (v) => (sel.size = +v)); ed('eRot', (v) => (sel.rot = +v)); ed('eCol', (v) => (sel.col = v)); ed('eFont', (v) => (sel.font = v));
 $('eDel').onclick = () => { pushUndo(); S.deco[S.month] = items().filter((i) => i !== sel); sel = null; refresh(); };
@@ -179,10 +180,34 @@ $('undo').onclick = () => { if (!undo.length) return; S.deco = JSON.parse(undo.p
 const cv = $('cv'); let drag = null;
 const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 function hit(x, y) { const u = Math.min(cv.width, cv.height), W = cv.width / u, H = cv.height / u; return [...items()].reverse().find((it) => { const b = boxes.get(it); if (!b) return; const a = -it.rot * Math.PI / 180, dx = (x - it.x) * W, dy = (y - it.y) * H; return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) < Math.max(b[0], 0.05) && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) < Math.max(b[1], 0.05); }); }
-cv.addEventListener('touchstart', (e) => { const p = at(e.touches[0]); if (hit(...p)) e.preventDefault(); }, { passive: false });
-cv.onpointerdown = (e) => { const [x, y] = at(e), h = hit(x, y); if (h) { pushUndo(); drag = { it: h, dx: h.x - x, dy: h.y - y }; } else if (e.pointerType === 'mouse') drag = { x, y, p: curPos() }; if (sel !== h) { sel = h || null; refresh(); } if (drag) cv.setPointerCapture(e.pointerId); };
-cv.onpointermove = (e) => { if (!drag) return; const [x, y] = at(e); if (drag.it) { drag.it.x = Math.min(1, Math.max(0, x + drag.dx)); drag.it.y = Math.min(1, Math.max(0, y + drag.dy)); } else { if (Math.hypot(x - drag.x, y - drag.y) < 0.004) return; const im = photoOf(S.month).small, s = Math.max(cv.width / im.width, cv.height / im.height) * drag.p[0] / 100, ex = im.width * s - cv.width, ey = im.height * s - cv.height, c = (v) => Math.round(Math.min(100, Math.max(0, v))); S.pos[S.month] = [drag.p[0], ex > 1 ? c(drag.p[1] - (x - drag.x) * cv.width / ex * 100) : drag.p[1], ey > 1 ? c(drag.p[2] - (y - drag.y) * cv.height / ey * 100) : drag.p[2]]; } live = true; refresh(); };
-cv.onpointerup = cv.onpointercancel = () => { if (!drag) return; drag = null; if (live) { live = false; refresh(true); } };
+const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
+/* 사진이 움직일 수 있는 여유(px). 0이면 그 방향으로는 딱 맞아서 못 움직인다 */
+function room(zoom) { const im = photoOf(S.month).small, f = cv.photo, s = Math.max(f.w / im.width, f.h / im.height) * zoom / 100; return [im.width * s - f.w, im.height * s - f.h]; }
+function movePhoto(p, dx, dy, zoom = p[0]) { const [ex, ey] = room(zoom), k = (v, d, e) => (e > 2 ? Math.round(clampN(v - d / e * 100, 0, 100) * 10) / 10 : v); S.pos[S.month] = [Math.round(zoom), k(p[1], dx * cv.width, ex), k(p[2], dy * cv.height, ey)]; }
+function moveItem(d, x, y) { d.it.x = clampN(x + d.dx, 0, 1); d.it.y = clampN(y + d.dy, 0, 1); }
+const grab = (x, y) => { const h = hit(x, y); if (sel !== (h || null)) { sel = h || null; refresh(); } if (h) { pushUndo(); return { it: h, dx: h.x - x, dy: h.y - y }; } return { x, y, p: curPos() }; };
+const drop = () => { drag = null; cv.classList.remove('drag'); if (live) { live = false; refresh(true); } };
+const moving = () => { live = true; $('tip').hidden = true; S.tip = 1; refresh(); };
+/* 마우스 */
+cv.onpointerdown = (e) => { if (e.pointerType === 'touch' || e.button) return; drag = grab(...at(e)); cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); };
+cv.onpointermove = (e) => { if (!drag || e.pointerType === 'touch') return; const [x, y] = at(e); if (drag.it) moveItem(drag, x, y); else { if (!live && Math.hypot(x - drag.x, y - drag.y) < 0.004) return; movePhoto(drag.p, x - drag.x, y - drag.y); } moving(); };
+cv.onpointerup = cv.onpointercancel = (e) => { if (e.pointerType !== 'touch' && drag) drop(); };
+/* 손가락: 한 손가락은 옮기기, 두 손가락은 확대. 사진이 움직일 수 없는 방향이거나 달력 위를 쓸면 화면이 스크롤된다 */
+const spread = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = (t) => at({ clientX: (t[0].clientX + t[1].clientX) / 2, clientY: (t[0].clientY + t[1].clientY) / 2 });
+cv.addEventListener('touchstart', (e) => {
+  const t = e.touches;
+  if (t.length === 2) { e.preventDefault(); const [x, y] = mid(t); drag = { pinch: spread(t), x, y, p: curPos() }; return; }
+  if (t.length > 1) return; const [x, y] = at(t[0]), a = cv.area, on = x > a[0] && x < a[0] + a[2] && y > a[1]; drag = grab(x, y); if (drag.it) e.preventDefault(); else if (on) drag = null;
+}, { passive: false });
+cv.addEventListener('touchmove', (e) => {
+  if (!drag) return; const t = e.touches;
+  if (drag.pinch) { if (t.length < 2) return; e.preventDefault(); const [x, y] = mid(t); movePhoto(drag.p, x - drag.x, y - drag.y, clampN(drag.p[0] * spread(t) / drag.pinch, 100, 300)); return moving(); }
+  const [x, y] = at(t[0]); if (drag.it) { e.preventDefault(); moveItem(drag, x, y); return moving(); }
+  if (!drag.on) { const dx = Math.abs(x - drag.x) * cv.offsetWidth, dy = Math.abs(y - drag.y) * cv.offsetHeight; if (Math.max(dx, dy) < 3) return; const [ex, ey] = room(drag.p[0]); if (!e.cancelable || (dy > dx ? ey : ex) <= 2) { drag = null; return; } drag.on = true; }
+  e.preventDefault(); movePhoto(drag.p, x - drag.x, y - drag.y); moving();
+}, { passive: false });
+for (const n of ['touchend', 'touchcancel']) cv.addEventListener(n, (e) => { if (drag && !e.touches.length) drop(); else if (drag?.pinch) drag = null; });
+$('rPos').onclick = () => { delete S.pos[S.month]; refresh(true); }; $('rAll').onclick = () => { S.pos = {}; refresh(true); toast('모든 달의 사진 위치와 크기를 처음으로 되돌렸어요.'); };
 cv.onkeydown = (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (sel && d) { e.preventDefault(); sel.x += d[0] * 0.01; sel.y += d[1] * 0.01; refresh(); } else if (sel && (e.key === 'Delete' || e.key === 'Backspace')) $('eDel').click(); };
 
 $('mm').append(...Array.from({ length: 12 }, (_, i) => new Option(i + 1 + '월', i + 1))); $('md').append(...Array.from({ length: 31 }, (_, i) => new Option(i + 1 + '일', i + 1)));

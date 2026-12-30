@@ -27,7 +27,7 @@
   <body>
     <main>
 <div id="stage">
-  <header><h1>사진 달력 2027</h1><button id="next">다른 스타일</button></header>
+  <header><h1>사진 달력 2027</h1><button id="next">다음 프레임</button></header>
   <div id="wrap"><canvas id="cv" tabindex="0" role="img" aria-label="달력 미리보기"></canvas><div id="grip" title="끌어서 달력 높이 바꾸기" aria-hidden="true" hidden></div><span id="busy" role="status">그리는 중</span></div>
   <div id="months" role="group" aria-label="달 고르기"></div>
 </div>
@@ -38,15 +38,16 @@
     <div id="samples"><p class="hint">예시로 먼저 보기 (AI와 그림으로 만든 가상 인물)</p><div class="row" id="smp"></div></div>
     <button id="clear" hidden>내 사진 모두 지우기</button>
   </section>
-  <section><h2>템플릿</h2><p class="hint" id="tdesc"></p><div id="tpls" role="group" aria-label="템플릿"></div></section>
+  <section><h2>사진 필터</h2><p class="hint">달력 프레임과 따로 고를 수 있어요. ‘프레임에 맞춤’은 프레임을 바꿀 때 필터도 함께 바꿔요.</p><div id="fxs" role="group" aria-label="사진 필터"></div><label class="sl" for="fx"><span>필터 세기</span><input type="range" id="fx" min="0" max="100" value="100"><output for="fx"></output></label></section>
+  <section><h2>달력 프레임</h2><p class="hint" id="tdesc"></p><div id="tpls" role="group" aria-label="달력 프레임"></div></section>
   <section><h2>달력 바탕</h2>
-    <div class="row" role="group" aria-label="바탕색"><button class="grow" data-white="0">템플릿 바탕</button><button class="grow" data-white="1">흰 바탕</button></div>
-    <label class="sl" for="alpha"><span>진하기</span><input type="range" id="alpha" min="0" max="100" value="92"><output for="alpha"></output></label><label class="sl" for="ah"><span>달력 높이</span><input type="range" id="ah" min="65" max="170" value="100"><output for="ah"></output></label><label class="sl" for="aw"><span>달력 너비</span><input type="range" id="aw" min="55" max="100" value="100"><output for="aw"></output></label><div class="row"><p class="hint grow">미리보기의 빨간 손잡이를 위아래로 끌어도 돼요.</p><button id="aReset">기본 크기로</button></div><label class="sl" for="fx"><span>사진 효과</span><input type="range" id="fx" min="0" max="100" value="100"><output for="fx"></output></label>
+    <div class="row" role="group" aria-label="바탕색"><button class="grow" data-white="0">프레임 바탕</button><button class="grow" data-white="1">흰 바탕</button></div>
+    <label class="sl" for="alpha"><span>진하기</span><input type="range" id="alpha" min="0" max="100" value="92"><output for="alpha"></output></label><label class="sl" for="ah"><span>달력 높이</span><input type="range" id="ah" min="65" max="170" value="100"><output for="ah"></output></label><label class="sl" for="aw"><span>달력 너비</span><input type="range" id="aw" min="55" max="100" value="100"><output for="aw"></output></label><div class="row"><p class="hint grow">미리보기의 빨간 손잡이를 위아래로 끌어도 돼요.</p><button id="aReset">기본 크기로</button></div>
     <div class="row" role="group" aria-label="사진 자리"><button class="grow" data-fit="full">사진을 전체 배경으로</button><button class="grow" data-fit="top">사진은 달력 위에만</button></div>
     <div class="row"><label class="chk grow"><input type="checkbox" id="names">공휴일 이름</label><label class="chk grow"><input type="checkbox" id="lunar">음력 표시</label><label class="chk grow"><input type="checkbox" id="mon">월요일 시작</label></div>
   </section>
-  <section><h2>사진 다듬기</h2>
-    <div class="row" id="presets" role="group" aria-label="사진 필터"></div>
+  <section><h2>사진 색감과 위치</h2>
+    <div class="row" id="presets" role="group" aria-label="사진 색감"></div>
     <label class="sl" for="b"><span>밝기</span><input type="range" id="b" min="-100" max="100" value="0"><output for="b"></output></label><label class="sl" for="c"><span>대비</span><input type="range" id="c" min="-100" max="100" value="0"><output for="c"></output></label><label class="sl" for="s"><span>채도</span><input type="range" id="s" min="-100" max="100" value="0"><output for="s"></output></label><label class="sl" for="w"><span>따뜻함</span><input type="range" id="w" min="-100" max="100" value="0"><output for="w"></output></label>
     <p class="hint">위치와 크기는 달마다 따로 저장돼요.</p>
     <label class="sl" for="zoom"><span>크기</span><input type="range" id="zoom" min="100" max="300" value="100"><output for="zoom"></output></label><label class="sl" for="px"><span>좌우</span><input type="range" id="px" min="0" max="100" value="50"><output for="px"></output></label><label class="sl" for="py"><span>위아래</span><input type="range" id="py" min="0" max="100" value="50"><output for="py"></output></label>

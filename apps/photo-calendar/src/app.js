@@ -1,5 +1,5 @@
 import { track } from '@lab/core/track';
-import { TEMPLATES, YEAR, daysIn, fromLunar, fxCache, loadFont, mk, render } from './engine.js';
+import { FILTERS, TEMPLATES, YEAR, daysIn, fromLunar, fxCache, loadFont, mk, photoFx, render } from './engine.js';
 import { PEOPLE } from './people.js';
 
 const APP = 'photo-calendar', KEY = APP + ':state';
@@ -16,12 +16,14 @@ const PRE = { 원본: [0, 0, 0, 0], 화사하게: [12, 6, 18, 4], 따뜻하게: 
 const EMO = [...'🎂🎉🎁❤️💕⭐🌟🌸🌷🌻🍀🍁❄️⛄🎄🌙☀️🌈☁️🐑🐶🐱🐰🧸👶👨‍👩‍👧💍✈️🏖️🏕️⚽🎓📚☕🍰🥂👑🎀😊😍🥳'.matchAll(/\p{Extended_Pictographic}\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*/gu)].map((m) => m[0]);
 
 /* ───────── 상태 ───────── */
-const S = { tpl: 'ink', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 92, ah: 100, aw: 100, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
+const S = { tpl: 'ink', fxn: 'auto', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 92, ah: 100, aw: 100, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* 저장소를 못 쓰면 기본값 */ }
 if (!TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'ink';
 if (S.v < 2) { S.sample = 'ai'; S.v = 2; }
 if (!PEOPLE[S.sample] && S.sample !== 'ai') S.sample = 'woman';
 if (!PAPER[S.size]) S.size = 'a4';
+if (!FILTERS.some((f) => f[0] === S.fxn)) S.fxn = 'auto';
+const fxNow = () => (S.fxn === 'auto' ? T().fx || 'none' : S.fxn);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 무시 */ } };
 const T = () => TEMPLATES.find((t) => t.id === S.tpl);
 const photos = {}; // 0=모든 달, 1~12=그 달만. {img, small, id}
@@ -81,7 +83,7 @@ const pushUndo = () => { undo.push(JSON.stringify(S.deco)); if (undo.length > 30
 function marksMap() { const o = {}; for (const k of S.marks) for (const [m, d] of k.lun ? fromLunar(k.m, k.d) : [[k.m, k.d]]) { const id = m + '-' + d; o[id] = o[id] ? o[id] + '·' + k.t : k.t; } return o; }
 /* 손대지 않은 사진은, 가로 화면이면 아래쪽이 달력에 가리므로 위쪽을 보여 준다 */
 const posOf = (m, wide) => S.pos[m] || [100, 50, wide ? 14 : 50];
-const opts = (m, t = T(), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, ah: S.ah / 100, aw: S.aw / 100, white: S.white, fx: live ? 0 : S.fx / 100, fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
+const opts = (m, t = T(), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, ah: S.ah / 100, aw: S.aw / 100, white: S.white, fxn: S.fxn, fx: live ? 0 : S.fx / 100, fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
 function mm() { let [, w, h] = PAPER[S.size]; if (S.size === 'custom') [w, h] = [S.cw, S.ch]; return S.land ? [h, w] : [w, h]; }
 const curPos = () => { const [a, b] = mm(); return posOf(S.month, a > b * 1.15); };
 function draw(c, W, H, m, small, x) { const p = photoOf(m); render(c, W, H, adjust(p, small), p.id + S.f, opts(m, T(), x, W > H * 1.15)); drawDeco(c.getContext('2d'), W, H, m); return c; }
@@ -106,6 +108,7 @@ let thumbRun = 0;
 function thumbs() {
   clearTimeout(thumbs.t);
   thumbs.t = setTimeout(async () => { const run = ++thumbRun, m = S.month || 1, src = fitTo(adjust(photoOf(m), true), 460), key = 't' + photoOf(m).id + S.f;
+    for (const [id] of FILTERS) { await new Promise((r) => setTimeout(r, 6)); if (run !== thumbRun) return; const c = $('fxs').querySelector(`[data-x=${id}] canvas`), g = c.getContext('2d'), x = id === 'auto' ? T().fx : id, q = (x && photoFx(src, key, x, 240, 240, 240, { zoom: 1.15, px: 0.5, py: 0.12 })); if (q) g.drawImage(q, 0, 0, 240, 240); else { const s = Math.max(240 / src.width, 240 / src.height) * 1.15, w = src.width * s, h = src.height * s; g.drawImage(src, (240 - w) / 2, (240 - h) * 0.12, w, h); } }
     for (const t of TEMPLATES) { await new Promise((r) => setTimeout(r, 8)); if (run !== thumbRun) return; const c = $('tpls').querySelector(`[data-t=${t.id}] canvas`); const go = () => render(c, 270, 360, src, key, opts(m, t, { fx: 1, alpha: Math.max(0.6, S.alpha / 100), marks: {}, names: false, lunar: false, white: false })); go(); loadFont(t).then(() => run === thumbRun && go()); } }, 250);
 }
 const refresh = (th) => { save(); sync(); paint(); if (th) thumbs(); };
@@ -115,10 +118,10 @@ const press = (el, on) => el.setAttribute('aria-pressed', on);
 const setR = (id, v, unit = '') => { $(id).value = v; $(id).parentElement.querySelector('output').textContent = v + unit; };
 function sync() {
   $('months').querySelectorAll('button').forEach((b, i) => { press(b, i === S.month); b.classList.toggle('own', !!photos[i]); });
-  $('tpls').querySelectorAll('button').forEach((b) => press(b, b.dataset.t === S.tpl)); $('tdesc').textContent = `${T().name}: ${T().fxd}`;
+  $('tpls').querySelectorAll('button').forEach((b) => press(b, b.dataset.t === S.tpl)); $('tdesc').textContent = `지금 고른 프레임: ${T().name}`; $('fxs').querySelectorAll('button').forEach((b) => press(b, b.dataset.x === S.fxn));
   document.querySelectorAll('[data-white]').forEach((b) => press(b, +b.dataset.white === +S.white)); document.querySelectorAll('[data-fit]').forEach((b) => press(b, b.dataset.fit === S.fit));
   $('smp').querySelectorAll('button').forEach((b) => press(b, b.dataset.s === S.sample));
-  setR('alpha', S.alpha, '%'); setR('ah', S.ah, '%'); setR('aw', S.aw, '%'); $('aReset').disabled = S.ah === 100 && S.aw === 100; setR('fx', S.fx, '%'); $('fx').disabled = !T().fx;
+  setR('alpha', S.alpha, '%'); setR('ah', S.ah, '%'); setR('aw', S.aw, '%'); $('aReset').disabled = S.ah === 100 && S.aw === 100; setR('fx', S.fx, '%'); $('fx').disabled = fxNow() === 'none';
   ['b', 'c', 's', 'w'].forEach((k, i) => setR(k, S.f[i])); $('presets').querySelectorAll('button').forEach((b) => press(b, PRE[b.textContent].join() === S.f.join()));
   const p = curPos(); setR('zoom', p[0], '%'); setR('px', p[1]); setR('py', p[2]);
   for (const k of ['names', 'lunar', 'mon']) $(k).checked = S[k];
@@ -132,8 +135,9 @@ function sync() {
 /* ───────── 조작 연결 ───────── */
 const btn = (t, f, d = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; Object.assign(b.dataset, d); b.onclick = f; return b; };
 $('months').append(...['연간', ...Array.from({ length: 12 }, (_, i) => i + 1 + '월')].map((t, i) => btn(t, () => { S.month = i; sel = null; refresh(true); })));
-$('tpls').append(...TEMPLATES.map((t) => { const b = btn('', () => { S.tpl = t.id; refresh(); }, { t: t.id }), s = document.createElement('span'); s.textContent = t.name; const c = mk(270, 360); c.setAttribute('aria-hidden', 'true'); b.append(c, s); return b; }));
-$('next').onclick = () => { const i = TEMPLATES.indexOf(T()); S.tpl = TEMPLATES[(i + 1) % TEMPLATES.length].id; refresh(); };
+$('tpls').append(...TEMPLATES.map((t) => { const b = btn('', () => { S.tpl = t.id; refresh(S.fxn === 'auto'); }, { t: t.id }), s = document.createElement('span'); s.textContent = t.name; const c = mk(270, 360); c.setAttribute('aria-hidden', 'true'); b.append(c, s); return b; }));
+$('next').onclick = () => { const i = TEMPLATES.indexOf(T()); S.tpl = TEMPLATES[(i + 1) % TEMPLATES.length].id; refresh(S.fxn === 'auto'); };
+$('fxs').append(...FILTERS.map(([id, name]) => { const b = btn('', () => { S.fxn = id; refresh(true); }, { x: id }), s = document.createElement('span'); s.textContent = name; const c = mk(240, 240); c.setAttribute('aria-hidden', 'true'); b.append(c, s); return b; }));
 const addSample = (k, t) => $('smp').append(btn(t, () => { S.sample = k; refresh(true); }, { s: k }));
 [['ai', 'AI 인물'], ['woman', '지우'], ['man', '도윤'], ['couple', '커플'], ['hanbok', '한복'], ['scene', '사계절 풍경']].forEach((a) => addSample(...a));
 $('presets').append(...Object.entries(PRE).map(([k, v]) => btn(k, () => { S.f = [...v]; refresh(true); })));

@@ -33,27 +33,29 @@ function edges(g,w,h){const e=new Float32Array(w*h);for(let y=1;y<h-1;y++)for(le
 const each=(p,f)=>{for(let i=0;i<p.length;i+=4){const r=f(p[i],p[i+1],p[i+2],i>>2);p[i]=r[0];p[i+1]=r[1];p[i+2]=r[2]}return p};
 const sat=(r,g,b,s,k=1,o=0)=>{const l=(r*3+g*6+b)/10;return[clamp((l+(r-l)*s-128)*k+128+o),clamp((l+(g-l)*s-128)*k+128+o),clamp((l+(b-l)*s-128)*k+128+o)]};
 function blocks(p,w,h,s,f){for(let y=0;y<h;y+=s)for(let x=0;x<w;x+=s){let r=0,g=0,b=0,n=0;for(let v=y;v<Math.min(h,y+s);v++)for(let u=x;u<Math.min(w,x+s);u++){const i=(v*w+u)*4;r+=p[i];g+=p[i+1];b+=p[i+2];n++}const c=[r/n,g/n,b/n];for(let v=y;v<Math.min(h,y+s);v++)for(let u=x;u<Math.min(w,x+s);u++){const i=(v*w+u)*4,q=f(c,(u-x)/s,(v-y)/s);p[i]=q[0];p[i+1]=q[1];p[i+2]=q[2]}}return p}
+/* 효과의 굵기는 화면 비율과 상관없이 비슷하게 */
+const Z=(w,h)=>Math.min(w,h*.75);
 const FX={
-  ink(p,w,h){const k=kuwahara(p,w,h,Math.max(2,w/170|0)),g=lum(k,w,h),e=edges(g,w,h),R=rng(3);
+  ink(p,w,h){const k=kuwahara(p,w,h,Math.max(2,Z(w,h)/170|0)),g=lum(k,w,h),e=edges(g,w,h),R=rng(3);
     // 화면 밝기에 맞춰 농담을 늘린다
     const s=Array.from({length:4000},()=>g[R()*g.length|0]).sort((a,b)=>a-b),lo=s[80],hi=s[3700];
     return each(p,(r,q,b,i)=>{let t=sm(lo-.05,hi,g[i]);t=.25*t+.75*(Math.floor(t*5+.5)/5);t=.1+.9*t;t*=1-.75*sm(.18,.75,e[i]);t=Math.min(1,t+(R()-.5)*.05);return[32+t*214,34+t*207,40+t*190]})},
-  oil(p,w,h){const k=kuwahara(p,w,h,Math.max(2,w/110|0)),R=rng(5),n=mk(w,h),c=n.getContext('2d');c.fillStyle='#808080';c.fillRect(0,0,w,h);
-    for(let i=0;i<5200;i++){const x=R()*w,y=R()*h,a=Math.sin(x/w*5)+Math.cos(y/h*6),l=w*(.012+R()*.03);c.strokeStyle=`rgba(${R()<.5?'255,255,255':'0,0,0'},.13)`;c.lineWidth=w/420*(1+R()*2);c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);c.stroke()}
+  oil(p,w,h){const k=kuwahara(p,w,h,Math.max(2,Z(w,h)/110|0)),R=rng(5),n=mk(w,h),c=n.getContext('2d');c.fillStyle='#808080';c.fillRect(0,0,w,h);
+    for(let i=0;i<5200;i++){const x=R()*w,y=R()*h,a=Math.sin(x/w*5)+Math.cos(y/h*6),l=w*(.012+R()*.03);c.strokeStyle=`rgba(${R()<.5?'255,255,255':'0,0,0'},.13)`;c.lineWidth=Z(w,h)/420*(1+R()*2);c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);c.stroke()}
     const t=c.getImageData(0,0,w,h).data;return each(k,(r,g,b,i)=>sat(r,g,b,1.3,1.1,(t[i*4]-128)*.42))},
-  comic(p,w,h){const k=kuwahara(p,w,h,Math.max(2,w/190|0)),g=lum(k,w,h),e=edges(g,w,h),s=Math.max(3,w/95);
+  comic(p,w,h){const k=kuwahara(p,w,h,Math.max(2,Z(w,h)/190|0)),g=lum(k,w,h),e=edges(g,w,h),s=Math.max(3,Z(w,h)/95);
     return each(k,(r,q,b,i)=>{const x=i%w,y=i/w|0,l=g[i];let c=sat(r,q,b,1.65,1.2,10).map(v=>Math.round(v/51)*51);const u=((x+y)/s%1)-.5,v=((x-y)/s%1+1)%1-.5,d=Math.hypot(u,v);if(l<.62&&d<.42*(1-l/.62))c=c.map(v=>v*.5);const z=sm(.3,.6,e[i]);return c.map(v=>v*(1-z))})},
-  paint(p,w,h){const R=rng(8);let k=kuwahara(p,w,h,Math.max(2,w/75|0));k=kuwahara(k,w,h,Math.max(1,w/200|0));const e=edges(lum(k,w,h),w,h);return each(k,(r,g,b,i)=>{const c=sat(r,g,b,1.7,1.05,12),d=1-.28*sm(.05,.4,e[i]);return c.map(v=>Math.round(v/28)*28*d+(R()-.5)*8)})},
-  paper(p,w,h){const k=kuwahara(p,w,h,Math.max(2,w/60|0)),g=lum(k,w,h),R=rng(2),o=Math.max(1,w/260|0);
-    return each(k,(r,q,b,i)=>{const L=Math.floor(g[i]*6),j=i-o*w-o,s=j>0&&Math.floor(g[j]*6)>L?.72:1,t=(L+.7)/6/(g[i]+.03);return sat(r*t,q*t,b*t,1.15,1,10).map(v=>v*s+(R()-.5)*14)})},
-  news(p,w,h){const g=lum(p,w,h),s=Math.max(2.4,w/210);return each(p,(r,q,b,i)=>{const x=i%w,y=i/w|0,u=((x+y)/s%1)-.5,v=((x-y)/s%1+1)%1-.5,l=(g[i]-.5)*1.25+.55,t=sm(-.16,.16,l-.5+(.5-Math.hypot(u,v)*1.15)*-.75+.12);return[38+t*192,36+t*186,34+t*172]})},
-  pixel(p,w,h){const B=[[0,.5],[.75,.25]];let n=0;return blocks(p,w,h,Math.max(2,Math.round(w/96)),c=>sat(...c,1.45,1.12,4).map(v=>Math.round(v/36)*36))},
-  stitch(p,w,h){const s=Math.max(4,Math.round(w/105));return blocks(p,w,h,s,(c,u,v)=>{const d=Math.min(Math.abs(u-v),Math.abs(u+v-1)),t=d<.2?1.08-d*.9:.62;const q=sat(...c,1.3,1.05,8);return d<.34?q.map(z=>z*t):[214*.9,204*.9,188*.9]})},
-  glass(p,w,h){const s=w/15,nx=Math.ceil(w/s)+2,ny=Math.ceil(h/s)+2,R=rng(21),C=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)C.push([(i-1+R())*s,(j-1+R())*s,0,0,0,0]);
+  paint(p,w,h){const R=rng(8);let k=kuwahara(p,w,h,Math.max(2,Z(w,h)/150|0));k=kuwahara(k,w,h,Math.max(1,Z(w,h)/260|0));const e=edges(lum(k,w,h),w,h);return each(k,(r,g,b,i)=>{const c=sat(r,g,b,1.7,1.05,12),d=1-.28*sm(.05,.4,e[i]);return c.map(v=>Math.round(v/28)*28*d+(R()-.5)*8)})},
+  paper(p,w,h){const k=kuwahara(p,w,h,Math.max(2,Z(w,h)/140|0)),g=lum(k,w,h),R=rng(2),o=Math.max(1,Z(w,h)/260|0);
+    return each(k,(r,q,b,i)=>{const L=Math.floor(g[i]*9),j=i-o*w-o,s=j>0&&Math.floor(g[j]*9)>L?.72:1,t=(L+.6)/9/(g[i]+.03);return sat(r*t,q*t,b*t,1.15,1,10).map(v=>v*s+(R()-.5)*14)})},
+  news(p,w,h){const g=lum(p,w,h),s=Math.max(2.4,Z(w,h)/210);return each(p,(r,q,b,i)=>{const x=i%w,y=i/w|0,u=((x+y)/s%1)-.5,v=((x-y)/s%1+1)%1-.5,l=(g[i]-.5)*1.25+.55,t=sm(-.16,.16,l-.5+(.5-Math.hypot(u,v)*1.15)*-.75+.12);return[38+t*192,36+t*186,34+t*172]})},
+  pixel(p,w,h){const B=[[0,.5],[.75,.25]];let n=0;return blocks(p,w,h,Math.max(2,Math.round(Z(w,h)/96)),c=>sat(...c,1.45,1.12,4).map(v=>Math.round(v/36)*36))},
+  stitch(p,w,h){const s=Math.max(4,Math.round(Z(w,h)/105));return blocks(p,w,h,s,(c,u,v)=>{const d=Math.min(Math.abs(u-v),Math.abs(u+v-1)),t=d<.2?1.08-d*.9:.62;const q=sat(...c,1.3,1.05,8);return d<.34?q.map(z=>z*t):[214*.9,204*.9,188*.9]})},
+  glass(p,w,h){const s=Z(w,h)/21,nx=Math.ceil(w/s)+2,ny=Math.ceil(h/s)+2,R=rng(21),C=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)C.push([(i-1+R())*s,(j-1+R())*s,0,0,0,0]);
     const id=new Uint16Array(w*h),ed=new Float32Array(w*h);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const ci=(x/s|0)+1,cj=(y/s|0)+1;let a=1e9,b=1e9,k=0;for(let j=Math.max(0,cj-2);j<=Math.min(ny-1,cj+2);j++)for(let i=Math.max(0,ci-2);i<=Math.min(nx-1,ci+2);i++){const q=C[j*nx+i],d=Math.hypot(q[0]-x,q[1]-y);if(d<a){b=a;a=d;k=j*nx+i}else if(d<b)b=d}const n=y*w+x;id[n]=k;ed[n]=(b-a)/s;const c=C[k];c[2]+=p[n*4];c[3]+=p[n*4+1];c[4]+=p[n*4+2];c[5]++}
-    return each(p,(r,g,b,i)=>{const c=C[id[i]],z=sm(.05,.11,ed[i]);const q=sat(c[2]/c[5]*.7+r*.3,c[3]/c[5]*.7+g*.3,c[4]/c[5]*.7+b*.3,1.75,1.12,16);return q.map((v,j)=>v*z*(1.12-.22*sm(.5,.1,ed[i]))+[24,22,28][j]*(1-z))})},
-  chalk(p,w,h){const k=kuwahara(p,w,h,Math.max(2,w/170|0)),g=lum(k,w,h),e=edges(g,w,h),R=rng(9);return each(k,(r,q,b,i)=>{const n=R(),t=sm(.12,.6,e[i])*(.55+n*.45),l=g[i]*.62*(.55+n*.6),c=sat(r,q,b,1.2,1,30);return[c[0]*l+34*(1-l)+t*170,c[1]*l+52*(1-l)+t*170,c[2]*l+47*(1-l)+t*165]})},
+    return each(p,(r,g,b,i)=>{const c=C[id[i]],z=sm(.03,.08,ed[i]);const q=sat(c[2]/c[5]*.38+r*.62,c[3]/c[5]*.38+g*.62,c[4]/c[5]*.38+b*.62,1.75,1.12,16);return q.map((v,j)=>v*z*(1.12-.22*sm(.5,.1,ed[i]))+[24,22,28][j]*(1-z))})},
+  chalk(p,w,h){const k=kuwahara(p,w,h,Math.max(2,Z(w,h)/170|0)),g=lum(k,w,h),e=edges(g,w,h),R=rng(9);return each(k,(r,q,b,i)=>{const n=R(),t=sm(.12,.6,e[i])*(.55+n*.45),l=g[i]*.62*(.55+n*.6),c=sat(r,q,b,1.2,1,30);return[c[0]*l+34*(1-l)+t*170,c[1]*l+52*(1-l)+t*170,c[2]*l+47*(1-l)+t*165]})},
   film(p){const R=rng(4);return each(p,(r,g,b)=>{const n=(R()-.5)*26;return[clamp(24+r*.9+n+6),clamp(20+g*.86+n),clamp(26+b*.74+n)]})},
   space(p){return each(p,(r,g,b)=>{const l=(r*3+g*6+b)/2550;return[clamp(r*.62+l*l*70+14),clamp(g*.56+l*l*50),clamp(b*.72+52)]})},
   bloom(p){return each(p,(r,g,b)=>[clamp(r*.88+38),clamp(g*.86+27),clamp(b*.86+32)])},

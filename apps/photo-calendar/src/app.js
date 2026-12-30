@@ -16,9 +16,10 @@ const PRE = { 원본: [0, 0, 0, 0], 화사하게: [12, 6, 18, 4], 따뜻하게: 
 const EMO = [...'🎂🎉🎁❤️💕⭐🌟🌸🌷🌻🍀🍁❄️⛄🎄🌙☀️🌈☁️🐑🐶🐱🐰🧸👶👨‍👩‍👧💍✈️🏖️🏕️⚽🎓📚☕🍰🥂👑🎀😊😍🥳'.matchAll(/\p{Extended_Pictographic}\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*/gu)].map((m) => m[0]);
 
 /* ───────── 상태 ───────── */
-const S = { tpl: 'ink', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 92, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'woman', margin: 0, phone: 0, pc: 0 };
+const S = { tpl: 'ink', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 92, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* 저장소를 못 쓰면 기본값 */ }
 if (!TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'ink';
+if (S.v < 2) { S.sample = 'ai'; S.v = 2; }
 if (!PEOPLE[S.sample] && S.sample !== 'ai') S.sample = 'woman';
 if (!PAPER[S.size]) S.size = 'a4';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 무시 */ } };
@@ -127,9 +128,7 @@ $('months').append(...['연간', ...Array.from({ length: 12 }, (_, i) => i + 1 +
 $('tpls').append(...TEMPLATES.map((t) => { const b = btn('', () => { S.tpl = t.id; refresh(); }, { t: t.id }), s = document.createElement('span'); s.textContent = t.name; const c = mk(270, 360); c.setAttribute('aria-hidden', 'true'); b.append(c, s); return b; }));
 $('next').onclick = () => { const i = TEMPLATES.indexOf(T()); S.tpl = TEMPLATES[(i + 1) % TEMPLATES.length].id; refresh(); };
 const addSample = (k, t) => $('smp').append(btn(t, () => { S.sample = k; refresh(true); }, { s: k }));
-[['woman', '지우'], ['man', '도윤'], ['couple', '커플'], ['hanbok', '한복'], ['scene', '사계절 풍경']].forEach((a) => addSample(...a));
-/* public/sample-person.jpg 를 넣으면 AI 인물 예시가 자동으로 생긴다 */
-if (import.meta.env.VITE_AI_SAMPLE) loadImg('./sample-person.jpg').then((i) => { aiPhoto = entry(fitTo(i, 1600)); addSample('ai', 'AI 인물'); sync(); if (S.sample === 'ai') refresh(true); }).catch(() => {});
+[['ai', 'AI 인물'], ['woman', '지우'], ['man', '도윤'], ['couple', '커플'], ['hanbok', '한복'], ['scene', '사계절 풍경']].forEach((a) => addSample(...a));
 $('presets').append(...Object.entries(PRE).map(([k, v]) => btn(k, () => { S.f = [...v]; refresh(true); })));
 const range = (id, f, th) => { $(id).oninput = (e) => { f(+e.target.value); refresh(th); }; };
 range('alpha', (v) => (S.alpha = v)); range('fx', (v) => (S.fx = v)); ['b', 'c', 's', 'w'].forEach((k, i) => range(k, (v) => (S.f[i] = v), true));
@@ -220,7 +219,10 @@ addEventListener('hashchange', inbox);
 
 /* 시작 */
 (async () => {
-  sync(); paint(); thumbs(); inbox();
+  sync(); inbox();
+  /* 예시 인물: Higgsfield Soul 2.0 으로 만든 가상 인물. 파일만 바꾸면 예시가 바뀐다 */
+  try { aiPhoto = entry(fitTo(await loadImg('./sample-person.jpg'), 1600)); } catch { /* 못 불러오면 그림 인물로 */ }
+  paint(); thumbs();
   const ks = (await idb('readonly', (s) => s.getAllKeys())) || []; let n = 0;
   for (const k of ks) { const b = await idb('readonly', (s) => s.get(k)); if (b) try { photos[k] = entry(await readFile(b, 3200)); n++; } catch { /* 깨진 사진은 건너뛴다 */ } }
   if (n) refresh(true);

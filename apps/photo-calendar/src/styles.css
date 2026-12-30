@@ -28,6 +28,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #busy{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;background:var(--ink);color:var(--panel);border-radius:20px;padding:5px 16px;font-size:14px;opacity:0;transition:opacity .15s .15s;pointer-events:none}#busy.on{opacity:1}
 #months{display:flex;gap:6px;overflow-x:auto;padding:4px;flex:none}#months button{flex:1 0 46px;padding:4px;white-space:nowrap;position:relative}
 #months .own::after{content:"";position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:9px;background:var(--red)}
+#quick{display:flex;gap:8px;flex:none}#quick button{flex:1}
 #side{background:var(--panel);min-height:100vh}
 section{padding:22px clamp(16px,2vw,26px);border-bottom:1.5px solid var(--soft);display:grid;gap:10px}
 section h2{margin:0}

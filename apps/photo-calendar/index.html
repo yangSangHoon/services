@@ -49,6 +49,7 @@
   <div id="seg" role="group" aria-label="미리보기 비율"><button data-view="paper">종이</button><button data-view="phone">휴대폰</button><button data-view="pc">PC</button></div>
   <div id="wrap"><canvas id="cv" tabindex="0" role="img" aria-label="달력 미리보기"></canvas><div id="grip" title="끌어서 달력 높이 바꾸기" aria-hidden="true" hidden></div><span id="tip">사진을 끌어서 옮겨 보세요</span><span id="busy" role="status">그리는 중</span></div>
   <div id="months" role="group" aria-label="달 고르기"></div>
+  <div id="quick"><button id="qSave">저장·인쇄</button><button class="hot" id="qShare">이 달력 자랑하기</button></div>
 </div>
 <div id="side">
   <section><h2>사진 넣기</h2>
@@ -89,9 +90,9 @@
   </section>
   <section><h2>보관하고 자랑하기</h2>
     <div class="row"><button class="grow hot" id="gSave">내 갤러리에 저장</button><button class="grow" id="gShare">자랑하기</button></div>
-    <p class="hint">저장해 두면 나중에 다시 열어 이어서 만들 수 있어요.</p>
+    <p class="hint">저장해 두면 나중에 다시 열어 이어서 만들 수 있어요. 자랑하기는 내려받지 않아도 지금 만들고 있는 달력을 바로 올려요.</p>
   </section>
-  <section><h2>받기</h2>
+  <section id="get"><h2>받기</h2>
     <div class="dl"><label>휴대폰 배경화면<select id="phone"></select></label><button class="hot" id="dPhone">저장</button></div>
     <div class="dl"><label>PC 배경화면<select id="pc"></select></label><button class="hot" id="dPc">저장</button></div>
     <p class="hint" id="fitHint"></p>
@@ -102,7 +103,7 @@
   </section>
 </div>
 </main>
-<div class="gal" id="gallery"><div class="ghead"><div><h2>자랑 갤러리</h2><p class="hint">다른 사람이 만든 달력을 보고, 마음에 드는 프레임으로 바로 만들어 보세요.</p></div><button class="hot" id="gShare2">내 달력 자랑하기</button></div>
+<div class="gal" id="gallery"><div class="ghead"><div><h2>자랑 갤러리</h2><p class="hint">다른 사람이 만든 달력을 보고, 마음에 드는 프레임으로 바로 만들어 보세요.</p></div><button class="hot" id="gShare2">지금 만든 달력 자랑하기</button></div>
 <div id="mineBox" hidden><h3>내가 올린 달력</h3><ul id="mineL"></ul></div>
 <div class="row" role="group" aria-label="정렬"><button data-sort="new" aria-pressed="true">최신순</button><button data-sort="like" aria-pressed="false">인기순</button></div>
 <ul class="cards" id="wall"></ul><p id="wallMsg" role="status"></p><button id="more" hidden>더 보기</button></div>
@@ -113,9 +114,9 @@
 <label class="chk"><input type="checkbox" id="iOk" required>직접 만들었거나 사용해도 되는 내용이에요</label><button class="hot" id="iSend">의견 보내기</button><p id="iMsg" role="status"></p></form></div></div>
 <div id="inbox" hidden><h2>받은 의견</h2><p id="inMsg"></p><ul id="box"></ul><h2>자랑 갤러리 확인</h2><p id="rvMsg"></p><ul class="cards" id="rv"></ul></div>
 <footer>공휴일은 우주항공청 2027년 월력요항 기준이에요. 임시공휴일은 나중에 추가될 수 있어요. 방문과 저장 횟수를 익명으로 집계해요. <a href="#ideas">운영자용 의견함</a></footer>
-<div id="msg" role="status" hidden></div><dialog id="out" aria-labelledby="oT"><h2 id="oT">완성됐어요</h2><img id="oImg" alt="완성된 달력"><p id="oTip"></p><button class="hot" id="oShare">사진에 저장하거나 보내기</button><a class="btn" id="oLink">파일로 저장</a><button id="oOut">기본 브라우저로 열기</button><button id="oClose">닫기</button></dialog><dialog id="ask" aria-labelledby="askT"><h2 id="askT"></h2><p id="askB"></p><div class="row" id="askC"></div></dialog>
+<div id="msg" role="status" hidden></div><dialog id="out" aria-labelledby="oT"><h2 id="oT">완성됐어요</h2><img id="oImg" alt="완성된 달력"><p id="oTip"></p><button class="hot" id="oShare">사진에 저장하거나 보내기</button><a class="btn" id="oLink">파일로 저장</a><button id="oOut">기본 브라우저로 열기</button><button id="oBrag">자랑 갤러리에도 올리기</button><button id="oClose">닫기</button></dialog><dialog id="ask" aria-labelledby="askT"><h2 id="askT"></h2><p id="askB"></p><div class="row" id="askC"></div></dialog>
 <dialog id="view" aria-labelledby="vT"><h2 id="vT"></h2><p class="hint" id="vN"></p><img id="vImg" alt=""><div class="row" id="vA"></div><div class="row"><button class="grow" id="vX">닫기</button><button id="vR">신고</button></div></dialog>
-<dialog id="share" aria-labelledby="shT"><form id="shForm"><h2 id="shT">자랑 갤러리에 올리기</h2><img id="shImg" alt="올라갈 달력"><p class="hint">이 그림이 그대로 올라가고, 누구나 볼 수 있어요. 운영자가 확인한 뒤 공개돼요.</p>
+<dialog id="share" aria-labelledby="shT"><form id="shForm"><h2 id="shT">자랑 갤러리에 올리기</h2><img id="shImg" alt="올라갈 달력"><p class="hint">지금 만들고 있는 달력이 이대로 올라가고, 누구나 볼 수 있어요. 운영자가 확인한 뒤 공개돼요.</p>
 <label class="chk" id="shHideL"><input type="checkbox" id="shHide">기념일 이름은 빼고 올리기</label>
 <label class="f" for="shTitle">제목<input id="shTitle" maxlength="30" required placeholder="예: 우리 가족의 봄"></label><label class="f" for="shNick">별명 (안 적어도 돼요)<input id="shNick" maxlength="12"></label>
 <label class="chk"><input type="checkbox" id="shOk" required>직접 찍었거나 써도 되는 사진이고, 사진 속 사람에게 허락을 받았어요</label>

@@ -76,7 +76,7 @@ export function initGallery(c) {
   }
   $('vX').onclick = () => $('view').close(); $('more').onclick = () => load();
   document.querySelectorAll('[data-sort]').forEach((b) => (b.onclick = () => { sort = b.dataset.sort; document.querySelectorAll('[data-sort]').forEach((x) => x.setAttribute('aria-pressed', x === b)); load(true); }));
-  $('gSave').onclick = async (e) => { e.target.disabled = true; try { await saveWork(); } catch { c.toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'); } e.target.disabled = false; }; $('gShare').onclick = $('gShare2').onclick = openShare;
+  $('gSave').onclick = async (e) => { e.target.disabled = true; try { await saveWork(); } catch { c.toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'); } e.target.disabled = false; }; for (const id of ['gShare', 'gShare2', 'qShare']) $(id).onclick = openShare; $('oBrag').onclick = () => { $('out').close(); openShare(); }; $('qSave').onclick = () => $('get').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   showMine(); showShared();
   /* 갤러리가 화면 가까이 왔을 때만 불러온다 */
   new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); load(true); } }, { rootMargin: '400px' }).observe($('gallery'));

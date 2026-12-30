@@ -1,10 +1,10 @@
 import { track } from '@lab/core/track';
 import { FILTERS, TEMPLATES, YEAR, daysIn, fromLunar, fxCache, loadFont, mk, photoFx, render } from './engine.js';
 import { PEOPLE } from './people.js';
+import { initGallery, rpc, visitor } from './gallery.js';
 
 const APP = 'photo-calendar', KEY = APP + ':state';
 const $ = (id) => document.getElementById(id);
-const url = import.meta.env.VITE_SUPABASE_URL, anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 /* ───────── 크기: mm 는 종이, px 는 화면 ───────── */
 const PAPER = { a4: ['A4', 210, 297], a3: ['A3 벽걸이', 297, 420], a5: ['A5', 148, 210], b5: ['B5', 182, 257], desk: ['탁상 달력', 210, 150], p46: ['사진 4×6인치', 102, 152], p57: ['사진 5×7인치', 127, 178], sq: ['정사각형', 200, 200], custom: ['직접 입력', 210, 297] };
@@ -18,24 +18,29 @@ const EMO = [...'🎂🎉🎁❤️💕⭐🌟🌸🌷🌻🍀🍁❄️⛄🎄�
 /* ───────── 상태 ───────── */
 const S = { view: 'paper', tpl: 'mini', fxn: 'auto', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 100, ah: 100, aw: 100, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* 저장소를 못 쓰면 기본값 */ }
-if (S.tpl !== 'bymonth' && !TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'mini';
-if (S.v < 2) { S.sample = 'ai'; S.v = 2; }
-if (S.v < 3) { if (S.alpha === 92) S.alpha = 100; S.v = 3; }
-if (!PEOPLE[S.sample] && S.sample !== 'ai') S.sample = 'woman';
-if (!PAPER[S.size]) S.size = 'a4';
-if (!['paper', 'phone', 'pc'].includes(S.view)) S.view = 'paper';
-if (!PHONE[S.phone]) S.phone = 0;
-if (!PC[S.pc]) S.pc = 0;
-if (!FILTERS.some((f) => f[0] === S.fxn)) S.fxn = 'auto';
+/* 저장해 둔 값에 없어진 프레임이나 크기가 있으면 기본값으로 */
+function tidy() {
+  if (S.tpl !== 'bymonth' && !TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'mini';
+  if (S.v < 2) { S.sample = 'ai'; S.v = 2; }
+  if (S.v < 3) { if (S.alpha === 92) S.alpha = 100; S.v = 3; }
+  if (!PEOPLE[S.sample] && S.sample !== 'ai') S.sample = 'woman';
+  if (!PAPER[S.size]) S.size = 'a4';
+  if (!['paper', 'phone', 'pc'].includes(S.view)) S.view = 'paper';
+  if (!PHONE[S.phone]) S.phone = 0;
+  if (!PC[S.pc]) S.pc = 0;
+  if (!FILTERS.some((f) => f[0] === S.fxn)) S.fxn = 'auto';
+}
+tidy();
 const fxNow = () => (S.fxn === 'auto' ? T().fx || 'none' : S.fxn);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 무시 */ } };
 /* 'bymonth': 1월엔 1월 프레임, 2월엔 2월 프레임 */
 const T = (m = S.month) => TEMPLATES.find((t) => (S.tpl === 'bymonth' ? t.mon === (m || 1) : t.id === S.tpl));
 const photos = {}; // 0=모든 달, 1~12=그 달만. {img, small, id}
-let aiPhoto = null, sel = null, live = false, undo = [], uid = 1;
+let gal = null, aiPhoto = null, sel = null, live = false, undo = [], uid = 1;
 
-const dbp = new Promise((ok) => { try { const r = indexedDB.open(APP, 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } });
-const idb = async (mode, f) => { const d = await dbp; if (!d) return; return new Promise((ok) => { const t = d.transaction('p', mode), r = f(t.objectStore('p')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => ok(); }); };
+const dbp = new Promise((ok) => { try { const r = indexedDB.open(APP, 2); r.onupgradeneeded = () => { for (const n of ['p', 'g']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); }; r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result); }; r.onerror = r.onblocked = () => ok(null); } catch { ok(null); } });
+/* p: 지금 작업 중인 사진, g: 내 갤러리 */
+const idb = async (mode, f, store = 'p') => { const d = await dbp; if (!d) return; return new Promise((ok) => { try { const t = d.transaction(store, mode), r = f(t.objectStore(store)); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => ok(); } catch { ok(); } }); };
 
 function toast(s) { $('msg').textContent = s; $('msg').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => ($('msg').hidden = true), 3800); }
 const fitTo = (img, max) => { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, s = Math.min(1, max / Math.max(w, h)), c = mk(w * s, h * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; };
@@ -120,7 +125,7 @@ function thumbs() {
     /* 달마다 자동: 네 달을 모아 보여 준다 */
     const g = $('tpls').querySelector('[data-t=bymonth] canvas').getContext('2d'); [1, 4, 8, 12].forEach((n, i) => g.drawImage($('tpls').querySelector(`[data-t=m${n}] canvas`), (i % 2) * 135, (i >> 1) * 180, 135, 180)); }, 250);
 }
-const refresh = (th) => { save(); sync(); paint(); if (th) thumbs(); };
+const refresh = (th) => { gal?.mark(); save(); sync(); paint(); if (th) thumbs(); };
 
 /* ───────── 화면 맞추기 ───────── */
 const press = (el, on) => el.setAttribute('aria-pressed', on);
@@ -294,17 +299,30 @@ let shot = null;
 $('iImg').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { let c = await readFile(f, 1100), q = 0.82; shot = c.toDataURL('image/jpeg', q); while (shot.length > 380000) { c = fitTo(c, Math.max(c.width, c.height) * 0.8); shot = c.toDataURL('image/jpeg', (q -= 0.05)); } $('shot').src = shot; $('shot').hidden = $('iNo').hidden = false; } catch { toast('이 이미지는 열 수 없어요. JPG나 PNG로 넣어 주세요.'); } };
 $('iNo').onclick = () => { shot = null; $('shot').hidden = $('iNo').hidden = true; };
 $('form').onsubmit = async (e) => {
-  e.preventDefault(); $('iSend').disabled = true; $('iMsg').textContent = '보내는 중이에요.'; let v; try { v = localStorage.getItem('lab:visitor'); if (!v) { v = crypto.randomUUID(); localStorage.setItem('lab:visitor', v); } } catch { v = crypto.randomUUID(); }
-  try { const r = await fetch(`${url}/rest/v1/rpc/photo_calendar_send_idea`, { method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_style: $('iStyle').value.trim(), p_body: $('iBody').value.trim(), p_image: shot, p_visitor: v }) }); if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message); } e.target.reset(); $('iNo').click(); $('iMsg').textContent = '잘 받았어요. 고맙습니다!'; track(APP, 'idea'); }
+  e.preventDefault(); $('iSend').disabled = true; $('iMsg').textContent = '보내는 중이에요.';
+  try { await rpc('send_idea', { p_style: $('iStyle').value.trim(), p_body: $('iBody').value.trim(), p_image: shot, p_visitor: visitor() }); e.target.reset(); $('iNo').click(); $('iMsg').textContent = '잘 받았어요. 고맙습니다!'; track(APP, 'idea'); }
   catch (x) { $('iMsg').textContent = x.message === 'TOO_MANY' ? '의견을 많이 보내 주셨네요. 잠시 뒤에 다시 보내 주세요.' : '지금은 보내지 못했어요. 적은 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.'; } finally { $('iSend').disabled = false; }
 };
 async function inbox() {
   const on = location.hash === '#ideas'; $('inbox').hidden = !on; if (!on) return; $('inbox').scrollIntoView(); $('inMsg').textContent = '불러오는 중이에요.';
-  const { supabase } = await import('@lab/core'), { data, error } = await supabase.from('photo_calendar_ideas').select('*').order('created_at', { ascending: false }).limit(100);
+  const { supabase } = await import('@lab/core'); gal.review(supabase); const { data, error } = await supabase.from('photo_calendar_ideas').select('*').order('created_at', { ascending: false }).limit(100);
   if (error || !data.length) { $('box').replaceChildren(); $('inMsg').textContent = error ? '의견함을 열지 못했어요. 통계 페이지에서 운영자로 로그인한 뒤 다시 열어 주세요.' : '보이는 의견이 없어요. 운영자 계정이라면 통계 페이지에서 로그인했는지 확인해 주세요.'; return; }
   $('inMsg').textContent = `최근 의견 ${data.length}개`; $('box').replaceChildren(...data.map((d) => { const li = document.createElement('li'), b = document.createElement('b'), p = document.createElement('span'), s = document.createElement('small'); b.textContent = d.style; p.textContent = d.body; s.textContent = new Date(d.created_at).toLocaleString('ko-KR'); li.append(b, p); if (/^data:image\/jpeg;base64,/.test(d.image || '')) { const i = new Image(); i.src = d.image; i.alt = '참고 이미지'; li.append(i); } li.append(s); return li; }));
 }
 addEventListener('hashchange', inbox);
+
+async function loadPhotos() {
+  const ks = (await idb('readonly', (s) => s.getAllKeys())) || []; let n = 0;
+  for (const k of ks) { const b = await idb('readonly', (s) => s.get(k)); if (b) try { photos[k] = entry(await readFile(b, 3200)); n++; } catch { /* 깨진 사진은 건너뛴다 */ } }
+  return n;
+}
+gal = initGallery({
+  S, idb, toast,
+  hasMarks: () => S.marks.length > 0,
+  async compose(m, max, hide) { await Promise.race([fonts(), new Promise((r) => setTimeout(r, 5000))]); const [a, b] = mm(), k = max / Math.max(a, b), keep = sel; sel = null; const o = draw(mk(1, 1), Math.round(a * k), Math.round(b * k), m, true, hide ? { marks: {} } : {}); sel = keep; return o; },
+  async restore(state, ph) { const { tip, phone, pc } = S; Object.assign(S, state, { tip, phone, pc }); tidy(); sel = null; undo = []; $('undo').disabled = true; for (const k in photos) delete photos[k]; await idb('readwrite', (s) => { s.clear(); let r; for (const k in ph) r = s.put(ph[k], +k); return r; }); await loadPhotos(); refresh(true); },
+  use(frame, filter) { S.tpl = frame; S.fxn = filter; tidy(); refresh(true); },
+});
 
 /* 시작 */
 (async () => {
@@ -312,7 +330,5 @@ addEventListener('hashchange', inbox);
   /* 예시 인물: Higgsfield Soul 2.0 으로 만든 가상 인물. 파일만 바꾸면 예시가 바뀐다 */
   try { aiPhoto = entry(fitTo(await loadImg('./sample-person.jpg'), 1600)); } catch { /* 못 불러오면 그림 인물로 */ }
   paint(); thumbs();
-  const ks = (await idb('readonly', (s) => s.getAllKeys())) || []; let n = 0;
-  for (const k of ks) { const b = await idb('readonly', (s) => s.get(k)); if (b) try { photos[k] = entry(await readFile(b, 3200)); n++; } catch { /* 깨진 사진은 건너뛴다 */ } }
-  if (n) refresh(true);
+  const n = await loadPhotos(); if (n) refresh(true);
 })();

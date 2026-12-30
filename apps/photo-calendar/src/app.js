@@ -193,12 +193,32 @@ for (const [id, L] of [['phone', PHONE], ['pc', PC]]) { $(id).append(...L.map(([
 
 /* ───────── 저장 · 인쇄 ───────── */
 const mname = (m) => (m ? `${m}월` : '연간');
+/* 앱 안 브라우저(카톡·인스타 등)는 파일 저장을 막는 일이 많아 따로 안내한다 */
+const UA = navigator.userAgent, inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|DaumApps|everytimeApp|; wv\)/i.test(UA) || (/iPhone|iPad/.test(UA) && !/Safari\//.test(UA));
+const touch = isPhone || /iPhone|iPad|Android/.test(UA) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(UA));
+let out = null;
+const dataUrl = (b) => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); });
+/* 만든 파일을 먼저 보여 준다. 휴대폰은 여기서 다시 눌러야 공유 창이 확실히 열린다 */
 async function give(blob, name) {
-  const f = new File([blob], name, { type: blob.type });
-  if (isPhone && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('저장했어요. 다운로드 폴더를 확인해 주세요.');
+  if (out) URL.revokeObjectURL(out.u);
+  const pdf = blob.type === 'application/pdf', u = URL.createObjectURL(blob); out = { u, f: new File([blob], name, { type: blob.type }) };
+  $('oImg').hidden = pdf; if (!pdf) $('oImg').src = touch ? await dataUrl(blob) : u; else $('oImg').removeAttribute('src');
+  $('oLink').href = u; $('oLink').download = name;
+  const can = touch && navigator.canShare?.({ files: [out.f] }); $('oShare').hidden = !can; $('oLink').classList.toggle('hot', !can);
+  $('oOut').hidden = !inApp;
+  $('oTip').textContent = inApp ? (pdf ? '지금 열린 앱 안에서는 PDF 저장이 막힐 수 있어요. 아래 버튼으로 다른 브라우저에서 열어 주세요.' : '이미지를 길게 눌러 저장해 주세요. 안 되면 아래 버튼으로 다른 브라우저에서 열어 주세요.') : touch ? (pdf ? '아래 버튼을 눌러 저장하세요.' : '아래 버튼을 누르거나, 이미지를 길게 눌러 사진에 저장하세요.') : '다운로드 폴더를 확인해 주세요. 파일이 없으면 아래 버튼을 다시 누르거나, 이미지를 오른쪽 클릭해 저장하세요.';
+  if (pdf && !touch) $('oTip').textContent = '다운로드 폴더를 확인해 주세요. 파일이 없으면 아래 버튼을 다시 눌러 주세요.';
+  $('out').showModal(); if (!touch) $('oLink').click();
 }
-async function run(b, ev, f) { const t = b.textContent; document.querySelectorAll('#side button').forEach((x) => (x.disabled = true)); try { await fonts(); b.textContent = '만드는 중'; await new Promise((r) => setTimeout(r, 40)); await f((s) => (b.textContent = s)); track(APP, ev); } catch (e) { console.error(e); toast('만들지 못했어요. 크기를 줄여 다시 해 주세요.'); } finally { document.querySelectorAll('#side button').forEach((x) => (x.disabled = false)); b.textContent = t; $('undo').disabled = !undo.length; sync(); } }
+$('oShare').onclick = async () => { try { await navigator.share({ files: [out.f] }); } catch (e) { if (e.name !== 'AbortError') $('oLink').click(); } };
+$('oClose').onclick = () => $('out').close();
+$('oOut').onclick = async () => {
+  const here = location.href.split('#')[0];
+  if (/KAKAOTALK/i.test(UA)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(here);
+  else if (/Android/.test(UA)) location.href = `intent://${here.replace(/^https?:\/\//, '')}#Intent;scheme=https;end`;
+  else { try { await navigator.clipboard.writeText(here); $('oTip').textContent = '주소를 복사했어요. 사파리를 열어 주소창에 붙여 넣어 주세요.'; } catch { $('oTip').textContent = '사파리에서 이 주소를 열어 주세요: ' + here; } }
+};
+async function run(b, ev, f) { const t = b.textContent; document.querySelectorAll('#side button').forEach((x) => (x.disabled = true)); try { b.textContent = '만드는 중'; await Promise.race([fonts(), new Promise((r) => setTimeout(r, 5000))]); await new Promise((r) => setTimeout(r, 40)); await f((s) => (b.textContent = s)); track(APP, ev); } catch (e) { console.error(e); toast('만들지 못했어요. 크기를 줄여 다시 해 주세요.'); } finally { document.querySelectorAll('#side button').forEach((x) => (x.disabled = false)); b.textContent = t; $('undo').disabled = !undo.length; sync(); } }
 const big = (m, W, H, x) => { const c = draw(mk(1, 1), W, H, m, false, x); fxCache.clear(); return c; };
 const paperPx = (dpi) => { const [a, b] = mm(), k = Math.min(dpi / 25.4, 4000 / Math.max(a, b)); return [Math.round(a * k), Math.round(b * k)]; };
 $('dPhone').onclick = (e) => run(e.target, 'save-phone', async () => { const [, w, h] = PHONE[$('phone').value]; await give(await toBlob(big(S.month, w, h, { phone: true })), `${YEAR} ${mname(S.month)} 휴대폰 배경화면.jpg`); });
@@ -209,6 +229,7 @@ const print = (b, ms) => run(b, 'print', async (say) => {
   const [a, h] = mm(), st = $('pstyle') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'pstyle' })); st.textContent = `@page{size:${a}mm ${h}mm;margin:0}@media print{#print div{width:${a}mm;height:${h - 0.2}mm;padding:${S.margin}mm}}`;
   $('print').querySelectorAll('img').forEach((i) => URL.revokeObjectURL(i.src)); $('print').replaceChildren();
   for (const m of ms) { say(`${mname(m)} 만드는 중`); await new Promise((r) => setTimeout(r, 20)); const c = big(m, ...paperPx(ms.length > 1 ? 200 : 300)), u = URL.createObjectURL(await toBlob(c)); c.width = 1; const i = await loadImg(u), d = document.createElement('div'); i.alt = ''; await i.decode().catch(() => 0); d.append(i); $('print').append(d); }
+  if (inApp || typeof window.print !== 'function') return toast('이 앱 안에서는 인쇄할 수 없어요. 크롬이나 사파리에서 열어 주세요.');
   window.print();
 });
 $('pOne').onclick = (e) => print(e.target, [S.month]); $('pAll').onclick = (e) => print(e.target, Array.from({ length: 12 }, (_, i) => i + 1));

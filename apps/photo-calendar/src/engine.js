@@ -1,5 +1,6 @@
 /* 달력 엔진: 날짜 데이터 → 사진 효과 → 템플릿 → 그리기 순서
    새 템플릿은 TEMPLATES 배열에 한 덩어리만 추가하면 화면에 자동으로 나온다. */
+import { SEASONS } from './seasons.js';
 export const YEAR = 2027;
 /* 우주항공청 2027년 월력요항 기준 */
 export const HOLIDAYS = {'1-1':'신정','2-6':'설 연휴','2-7':'설날','2-8':'설 연휴','2-9':'대체공휴일','3-1':'삼일절','5-1':'노동절','5-3':'대체공휴일','5-5':'어린이날','5-13':'부처님오신날','6-6':'현충일','7-17':'제헌절','7-19':'대체공휴일','8-15':'광복절','8-16':'대체공휴일','9-14':'추석 연휴','9-15':'추석','9-16':'추석 연휴','10-3':'개천절','10-4':'대체공휴일','10-9':'한글날','10-11':'대체공휴일','12-25':'성탄절','12-27':'대체공휴일'};
@@ -140,7 +141,8 @@ export const TEMPLATES=[
   g.strokeStyle='rgba(255,255,240,.92)';g.lineWidth=u*.55;g.lineCap='round';const x=u*16,y=u*16,r=u*5;g.beginPath();g.arc(x,y,r,0,P2);for(let i=0;i<10;i++){const a=i/10*P2;g.moveTo(x+Math.cos(a)*r*1.35,y+Math.sin(a)*r*1.35);g.lineTo(x+Math.cos(a)*r*1.8,y+Math.sin(a)*r*1.8)}g.stroke();g.beginPath();g.arc(x,y+u*.4,r*.5,.3,2.8);g.stroke();
   g.strokeStyle='#ffd76b';const cx=W-u*16,cy=u*15;g.beginPath();for(let i=0;i<=5;i++){const a=-Math.PI/2+i*P2*2/5;g[i?'lineTo':'moveTo'](cx+Math.cos(a)*u*6,cy+Math.sin(a)*u*6)}g.stroke()}},
 {id:'glass',name:'스테인드글라스',f:'Diphylleia',ink:'#1c1a2b',red:'#b4203a',blue:'#1f4fa3',base:'#fbf6e9',fx:'glass',ins:3,top:4,
- panel(g,b,u,R){const C=['#d8324a','#f2a531','#2b8f8a','#2f5fc0','#8a49b5','#f0d04a'],t=u*4.4;g.fillStyle='#1b1a20';g.fillRect(b.x-u*.5,b.y-u*.5,b.w+u,b.h+u);const nx=Math.round(b.w/(u*8)),ny=Math.round(b.h/(u*8)),cw=b.w/nx,ch=b.h/ny,p=u*.5;let k=0;for(let i=0;i<nx;i++)for(const y of[b.y,b.y+b.h-t]){g.fillStyle=C[(k++*5+i)%6];g.fillRect(b.x+i*cw+p/2,y+p/2,cw-p,t-p)}for(let j=0;j<ny;j++)for(const x of[b.x,b.x+b.w-t]){g.fillStyle=C[(k++*5+j)%6];g.fillRect(x+p/2,b.y+j*ch+p/2,t-p,ch-p)}g.fillStyle='#1b1a20';g.fillRect(b.x+t-p,b.y+t-p,b.w-2*t+2*p,b.h-2*t+2*p);g.fillStyle=this.base;g.fillRect(b.x+t,b.y+t,b.w-2*t,b.h-2*t)},bot:4}
+ panel(g,b,u,R){const C=['#d8324a','#f2a531','#2b8f8a','#2f5fc0','#8a49b5','#f0d04a'],t=u*4.4;g.fillStyle='#1b1a20';g.fillRect(b.x-u*.5,b.y-u*.5,b.w+u,b.h+u);const nx=Math.round(b.w/(u*8)),ny=Math.round(b.h/(u*8)),cw=b.w/nx,ch=b.h/ny,p=u*.5;let k=0;for(let i=0;i<nx;i++)for(const y of[b.y,b.y+b.h-t]){g.fillStyle=C[(k++*5+i)%6];g.fillRect(b.x+i*cw+p/2,y+p/2,cw-p,t-p)}for(let j=0;j<ny;j++)for(const x of[b.x,b.x+b.w-t]){g.fillStyle=C[(k++*5+j)%6];g.fillRect(x+p/2,b.y+j*ch+p/2,t-p,ch-p)}g.fillStyle='#1b1a20';g.fillRect(b.x+t-p,b.y+t-p,b.w-2*t+2*p,b.h-2*t+2*p);g.fillStyle=this.base;g.fillRect(b.x+t,b.y+t,b.w-2*t,b.h-2*t)},bot:4},
+...SEASONS
 ];
 const FONTS=[...new Set(TEMPLATES.flatMap(t=>[t.f,t.fk]).filter(Boolean))];
 const GLYPHS='0123456789.·년월일화수목금토달력음'+Object.values(HOLIDAYS).join('')+EN.join('')+'새해다설날이봄꽃놀러가자초여름휴바추석단풍쌀쌀벌써연말정미우리호사진면제특별판간컬러레벨!▷A';
@@ -169,7 +171,7 @@ export function render(cv,W,H,img,key,o){
   g.save();T.deco&&T.deco(g,W,H,side&&T.grid?{...b,y:H+u*4}:b,u,rng(m*13+5),m);g.restore();
   const wd=o.white&&T.dark&&o.alpha>.45,C={ink:wd?'#1c1d2b':T.ink,red:wd?'#d62a35':T.red,blue:wd?'#1f63c4':T.blue};
   const halo=o.alpha<.8?(wd||(o.white&&!T.dark)?'#fff':T.dark?'#05060f':'#fff'):null;
-  const sx=(T.sprk?9:4)*u,pt=(4.5+(T.top||0))*u,pb=(2.5+(T.bot||0))*u+(ins?0:safe*.9),lr=sx+(T.bot||0)*u*.7,a={x:b.x+lr,y:b.y+pt,w:b.w-2*lr,h:b.h-pt-pb};
+  const sx=(T.sprk?9:4)*u,pt=(4.5+(T.top||0))*u,pb=(2.5+(T.bot||0)+(T.low||0))*u+(ins?0:safe*.9),lr=sx+(T.bot||0)*u*.7,a={x:b.x+lr,y:b.y+pt,w:b.w-2*lr,h:b.h-pt-pb};
   g.lineCap='butt';g.setLineDash([]);if(halo){g.shadowColor=halo;g.shadowBlur=u*1.2}
   const ff=`"${T.f}","Gowun Dodum",sans-serif`,fk=`"${T.fk||T.f}","Gowun Dodum",sans-serif`,big=T.big||1;
   const txt=(s,x,y,px,col,al='center',f=ff,mw)=>{g.font=`${px}px ${f}`;if(mw){const w=g.measureText(s).width;if(w>mw)g.font=`${px*mw/w}px ${f}`}g.fillStyle=col;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y);if(halo)g.fillText(s,x,y)};

@@ -18,14 +18,15 @@ const EMO = [...'🎂🎉🎁❤️💕⭐🌟🌸🌷🌻🍀🍁❄️⛄🎄�
 /* ───────── 상태 ───────── */
 const S = { tpl: 'ink', fxn: 'auto', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 92, ah: 100, aw: 100, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* 저장소를 못 쓰면 기본값 */ }
-if (!TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'ink';
+if (S.tpl !== 'bymonth' && !TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'ink';
 if (S.v < 2) { S.sample = 'ai'; S.v = 2; }
 if (!PEOPLE[S.sample] && S.sample !== 'ai') S.sample = 'woman';
 if (!PAPER[S.size]) S.size = 'a4';
 if (!FILTERS.some((f) => f[0] === S.fxn)) S.fxn = 'auto';
 const fxNow = () => (S.fxn === 'auto' ? T().fx || 'none' : S.fxn);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 무시 */ } };
-const T = () => TEMPLATES.find((t) => t.id === S.tpl);
+/* 'bymonth': 1월엔 1월 프레임, 2월엔 2월 프레임 */
+const T = (m = S.month) => TEMPLATES.find((t) => (S.tpl === 'bymonth' ? t.mon === (m || 1) : t.id === S.tpl));
 const photos = {}; // 0=모든 달, 1~12=그 달만. {img, small, id}
 let aiPhoto = null, sel = null, live = false, undo = [], uid = 1;
 
@@ -83,12 +84,12 @@ const pushUndo = () => { undo.push(JSON.stringify(S.deco)); if (undo.length > 30
 function marksMap() { const o = {}; for (const k of S.marks) for (const [m, d] of k.lun ? fromLunar(k.m, k.d) : [[k.m, k.d]]) { const id = m + '-' + d; o[id] = o[id] ? o[id] + '·' + k.t : k.t; } return o; }
 /* 손대지 않은 사진은, 가로 화면이면 아래쪽이 달력에 가리므로 위쪽을 보여 준다 */
 const posOf = (m, wide) => S.pos[m] || [100, 50, wide ? 14 : 50];
-const opts = (m, t = T(), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, ah: S.ah / 100, aw: S.aw / 100, white: S.white, fxn: S.fxn, fx: live ? 0 : S.fx / 100, fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
+const opts = (m, t = T(m), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, ah: S.ah / 100, aw: S.aw / 100, white: S.white, fxn: S.fxn, fx: live ? 0 : S.fx / 100, fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
 function mm() { let [, w, h] = PAPER[S.size]; if (S.size === 'custom') [w, h] = [S.cw, S.ch]; return S.land ? [h, w] : [w, h]; }
 const curPos = () => { const [a, b] = mm(); return posOf(S.month, a > b * 1.15); };
-function draw(c, W, H, m, small, x) { const p = photoOf(m); render(c, W, H, adjust(p, small), p.id + S.f, opts(m, T(), x, W > H * 1.15)); drawDeco(c.getContext('2d'), W, H, m); return c; }
+function draw(c, W, H, m, small, x) { const p = photoOf(m); render(c, W, H, adjust(p, small), p.id + S.f, opts(m, T(m), x, W > H * 1.15)); drawDeco(c.getContext('2d'), W, H, m); return c; }
 const labels = () => S.marks.map((m) => m.t).join('') + Object.values(S.deco).flat().map((i) => i.t).join('');
-async function fonts() { await loadFont(T(), labels()); await Promise.all([...new Set(Object.values(S.deco).flat().map((i) => i.font).filter(Boolean))].map((f) => document.fonts.load(`20px "${f}"`, labels()).catch(() => 0))); }
+async function fonts(all) { const L = labels(); await Promise.all((all && S.tpl === 'bymonth' ? TEMPLATES.filter((t) => t.mon) : [T()]).map((t) => loadFont(t, L))); await Promise.all([...new Set(Object.values(S.deco).flat().map((i) => i.font).filter(Boolean))].map((f) => document.fonts.load(`20px "${f}"`, labels()).catch(() => 0))); }
 
 let queued = 0, seq = 0;
 function paint() {
@@ -109,7 +110,9 @@ function thumbs() {
   clearTimeout(thumbs.t);
   thumbs.t = setTimeout(async () => { const run = ++thumbRun, m = S.month || 1, src = fitTo(adjust(photoOf(m), true), 460), key = 't' + photoOf(m).id + S.f;
     for (const [id] of FILTERS) { await new Promise((r) => setTimeout(r, 6)); if (run !== thumbRun) return; const c = $('fxs').querySelector(`[data-x=${id}] canvas`), g = c.getContext('2d'), x = id === 'auto' ? T().fx : id, q = (x && photoFx(src, key, x, 240, 240, 240, { zoom: 1.15, px: 0.5, py: 0.12 })); if (q) g.drawImage(q, 0, 0, 240, 240); else { const s = Math.max(240 / src.width, 240 / src.height) * 1.15, w = src.width * s, h = src.height * s; g.drawImage(src, (240 - w) / 2, (240 - h) * 0.12, w, h); } }
-    for (const t of TEMPLATES) { await new Promise((r) => setTimeout(r, 8)); if (run !== thumbRun) return; const c = $('tpls').querySelector(`[data-t=${t.id}] canvas`); const go = () => render(c, 270, 360, src, key, opts(m, t, { fx: 1, alpha: Math.max(0.6, S.alpha / 100), marks: {}, names: false, lunar: false, white: false })); go(); loadFont(t).then(() => run === thumbRun && go()); } }, 250);
+    for (const t of TEMPLATES) { await new Promise((r) => setTimeout(r, 8)); if (run !== thumbRun) return; const c = $('tpls').querySelector(`[data-t=${t.id}] canvas`); const go = () => render(c, 270, 360, src, key, opts(t.mon || m, t, { fx: 1, alpha: Math.max(0.6, S.alpha / 100), marks: {}, names: false, lunar: false, white: false })); go(); loadFont(t).then(() => run === thumbRun && go()); }
+    /* 달마다 자동: 네 달을 모아 보여 준다 */
+    const g = $('tpls').querySelector('[data-t=bymonth] canvas').getContext('2d'); [1, 4, 8, 12].forEach((n, i) => g.drawImage($('tpls').querySelector(`[data-t=m${n}] canvas`), (i % 2) * 135, (i >> 1) * 180, 135, 180)); }, 250);
 }
 const refresh = (th) => { save(); sync(); paint(); if (th) thumbs(); };
 
@@ -118,7 +121,7 @@ const press = (el, on) => el.setAttribute('aria-pressed', on);
 const setR = (id, v, unit = '') => { $(id).value = v; $(id).parentElement.querySelector('output').textContent = v + unit; };
 function sync() {
   $('months').querySelectorAll('button').forEach((b, i) => { press(b, i === S.month); b.classList.toggle('own', !!photos[i]); });
-  $('tpls').querySelectorAll('button').forEach((b) => press(b, b.dataset.t === S.tpl)); $('tdesc').textContent = `지금 고른 프레임: ${T().name}`; $('fxs').querySelectorAll('button').forEach((b) => press(b, b.dataset.x === S.fxn));
+  $('tpls').querySelectorAll('button').forEach((b) => press(b, b.dataset.t === S.tpl)); $('tdesc').textContent = `지금 고른 프레임: ${S.tpl === 'bymonth' ? '달마다 자동 (' + T().name + ')' : T().name}`; $('fxs').querySelectorAll('button').forEach((b) => press(b, b.dataset.x === S.fxn));
   document.querySelectorAll('[data-white]').forEach((b) => press(b, +b.dataset.white === +S.white)); document.querySelectorAll('[data-fit]').forEach((b) => press(b, b.dataset.fit === S.fit));
   $('smp').querySelectorAll('button').forEach((b) => press(b, b.dataset.s === S.sample));
   setR('alpha', S.alpha, '%'); setR('ah', S.ah, '%'); setR('aw', S.aw, '%'); $('aReset').disabled = S.ah === 100 && S.aw === 100; setR('fx', S.fx, '%'); $('fx').disabled = fxNow() === 'none';
@@ -135,7 +138,8 @@ function sync() {
 /* ───────── 조작 연결 ───────── */
 const btn = (t, f, d = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; Object.assign(b.dataset, d); b.onclick = f; return b; };
 $('months').append(...['연간', ...Array.from({ length: 12 }, (_, i) => i + 1 + '월')].map((t, i) => btn(t, () => { S.month = i; sel = null; refresh(true); })));
-$('tpls').append(...TEMPLATES.map((t) => { const b = btn('', () => { S.tpl = t.id; refresh(S.fxn === 'auto'); }, { t: t.id }), s = document.createElement('span'); s.textContent = t.name; const c = mk(270, 360); c.setAttribute('aria-hidden', 'true'); b.append(c, s); return b; }));
+const tile = (id, name) => { const b = btn('', () => { S.tpl = id; refresh(S.fxn === 'auto'); }, { t: id }), s = document.createElement('span'); s.textContent = name; const c = mk(270, 360); c.setAttribute('aria-hidden', 'true'); b.append(c, s); return b; };
+for (const [k, title] of [['month', '월별'], ['season', '계절'], ['style', '스타일']]) { const h = document.createElement('h3'), d = document.createElement('div'); h.textContent = title; d.className = 'grid'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', title + ' 프레임'); if (k === 'month') d.append(tile('bymonth', '달마다 자동')); d.append(...TEMPLATES.filter((t) => (t.group || 'style') === k).map((t) => tile(t.id, t.name))); $('tpls').append(h, d); }
 $('next').onclick = () => { const i = TEMPLATES.indexOf(T()); S.tpl = TEMPLATES[(i + 1) % TEMPLATES.length].id; refresh(S.fxn === 'auto'); };
 $('fxs').append(...FILTERS.map(([id, name]) => { const b = btn('', () => { S.fxn = id; refresh(true); }, { x: id }), s = document.createElement('span'); s.textContent = name; const c = mk(240, 240); c.setAttribute('aria-hidden', 'true'); b.append(c, s); return b; }));
 const addSample = (k, t) => $('smp').append(btn(t, () => { S.sample = k; refresh(true); }, { s: k }));
@@ -218,7 +222,7 @@ $('oOut').onclick = async () => {
   else if (/Android/.test(UA)) location.href = `intent://${here.replace(/^https?:\/\//, '')}#Intent;scheme=https;end`;
   else { try { await navigator.clipboard.writeText(here); $('oTip').textContent = '주소를 복사했어요. 사파리를 열어 주소창에 붙여 넣어 주세요.'; } catch { $('oTip').textContent = '사파리에서 이 주소를 열어 주세요: ' + here; } }
 };
-async function run(b, ev, f) { const t = b.textContent; document.querySelectorAll('#side button').forEach((x) => (x.disabled = true)); try { b.textContent = '만드는 중'; await Promise.race([fonts(), new Promise((r) => setTimeout(r, 5000))]); await new Promise((r) => setTimeout(r, 40)); await f((s) => (b.textContent = s)); track(APP, ev); } catch (e) { console.error(e); toast('만들지 못했어요. 크기를 줄여 다시 해 주세요.'); } finally { document.querySelectorAll('#side button').forEach((x) => (x.disabled = false)); b.textContent = t; $('undo').disabled = !undo.length; sync(); } }
+async function run(b, ev, f) { const t = b.textContent; document.querySelectorAll('#side button').forEach((x) => (x.disabled = true)); try { b.textContent = '만드는 중'; await Promise.race([fonts(true), new Promise((r) => setTimeout(r, 5000))]); await new Promise((r) => setTimeout(r, 40)); await f((s) => (b.textContent = s)); track(APP, ev); } catch (e) { console.error(e); toast('만들지 못했어요. 크기를 줄여 다시 해 주세요.'); } finally { document.querySelectorAll('#side button').forEach((x) => (x.disabled = false)); b.textContent = t; $('undo').disabled = !undo.length; sync(); } }
 const big = (m, W, H, x) => { const c = draw(mk(1, 1), W, H, m, false, x); fxCache.clear(); return c; };
 const paperPx = (dpi) => { const [a, b] = mm(), k = Math.min(dpi / 25.4, 4000 / Math.max(a, b)); return [Math.round(a * k), Math.round(b * k)]; };
 $('dPhone').onclick = (e) => run(e.target, 'save-phone', async () => { const [, w, h] = PHONE[$('phone').value]; await give(await toBlob(big(S.month, w, h, { phone: true })), `${YEAR} ${mname(S.month)} 휴대폰 배경화면.jpg`); });

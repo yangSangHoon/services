@@ -28,7 +28,7 @@
     <main>
 <div id="stage">
   <header><h1>사진 달력 2027</h1><button id="next">다른 스타일</button></header>
-  <div id="wrap"><canvas id="cv" tabindex="0" role="img" aria-label="달력 미리보기"></canvas><span id="busy" role="status">그리는 중</span></div>
+  <div id="wrap"><canvas id="cv" tabindex="0" role="img" aria-label="달력 미리보기"></canvas><div id="grip" title="끌어서 달력 높이 바꾸기" aria-hidden="true" hidden></div><span id="busy" role="status">그리는 중</span></div>
   <div id="months" role="group" aria-label="달 고르기"></div>
 </div>
 <div id="side">
@@ -41,7 +41,7 @@
   <section><h2>템플릿</h2><p class="hint" id="tdesc"></p><div id="tpls" role="group" aria-label="템플릿"></div></section>
   <section><h2>달력 바탕</h2>
     <div class="row" role="group" aria-label="바탕색"><button class="grow" data-white="0">템플릿 바탕</button><button class="grow" data-white="1">흰 바탕</button></div>
-    <label class="sl" for="alpha"><span>진하기</span><input type="range" id="alpha" min="0" max="100" value="92"><output for="alpha"></output></label><label class="sl" for="fx"><span>사진 효과</span><input type="range" id="fx" min="0" max="100" value="100"><output for="fx"></output></label>
+    <label class="sl" for="alpha"><span>진하기</span><input type="range" id="alpha" min="0" max="100" value="92"><output for="alpha"></output></label><label class="sl" for="ah"><span>달력 높이</span><input type="range" id="ah" min="65" max="170" value="100"><output for="ah"></output></label><label class="sl" for="aw"><span>달력 너비</span><input type="range" id="aw" min="55" max="100" value="100"><output for="aw"></output></label><div class="row"><p class="hint grow">미리보기의 빨간 손잡이를 위아래로 끌어도 돼요.</p><button id="aReset">기본 크기로</button></div><label class="sl" for="fx"><span>사진 효과</span><input type="range" id="fx" min="0" max="100" value="100"><output for="fx"></output></label>
     <div class="row" role="group" aria-label="사진 자리"><button class="grow" data-fit="full">사진을 전체 배경으로</button><button class="grow" data-fit="top">사진은 달력 위에만</button></div>
     <div class="row"><label class="chk grow"><input type="checkbox" id="names">공휴일 이름</label><label class="chk grow"><input type="checkbox" id="lunar">음력 표시</label><label class="chk grow"><input type="checkbox" id="mon">월요일 시작</label></div>
   </section>

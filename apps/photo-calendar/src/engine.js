@@ -155,9 +155,10 @@ function photoFx(img,key,T,W,H,h,o){if(!T.fx)return null;const k=[key,T.id,W,H,h
 /* o: {T, month(0=연간), alpha, white, fx(0~1), fit:'full'|'top', mon(월요일 시작), lunar, names, marks:{'m-d':'라벨'}, zoom,px,py, phone} */
 export function render(cv,W,H,img,key,o){
   cv.width=W;cv.height=H;const g=cv.getContext('2d'),T=o.T,u=Math.min(W,H)/100,m=o.month,wide=W>H,side=o.side=!!(m&&W>H*1.15&&img.height>img.width),land=wide&&!side,R=rng(m*97+T.id.length*31+7);
-  const ins=(T.ins||0)*u,fr=(T.fr||0)*u,safe=o.phone?H*.045:0,ph=H*(m?(land?.52:o.phone?.4:.45):(land?.62:.58));
-  const b={x:fr+ins,w:W-2*(fr+ins),h:ph};b.y=H-fr-ins-(ins?safe:0)-ph-(ins?0:safe*.6);if(side){b.w=W*.48-fr-ins;b.x=W-fr-ins-b.w;b.y=H*.24;b.h=H-fr-ins-b.y}
-  if(!ins)b.h=H-fr-b.y;
+  const ins=(T.ins||0)*u,fr=(T.fr||0)*u,safe=o.phone?H*.045:0,ah=o.ah||1,aw=o.aw||1,ph=Math.min(H*(m?(land?.52:o.phone?.4:.45):(land?.62:.58))*ah,H*.9-2*(fr+ins)-(o.phone?H*.08:0));
+  const b={x:fr+ins,w:W-2*(fr+ins),h:ph};b.y=H-fr-ins-(ins?safe:0)-ph-(ins?0:safe*.6);if(side){b.w=W*.48-fr-ins;b.x=W-fr-ins-b.w;b.h=Math.min(H*.74*ah,H*.94)-fr-ins;b.y=H-fr-ins-b.h}
+  {const w=b.w*aw;b.x+=side?b.w-w:(b.w-w)/2;b.w=w}
+  if(!ins)b.h=H-fr-b.y;cv.area=[b.x/W,b.y/H,b.w/W,b.h/H];
   const h=o.fit==='top'&&!side?b.y+u*5:H;
   g.fillStyle=T.base;g.fillRect(0,0,W,H);
   g.save();g.beginPath();g.rect(0,0,W,h);g.clip();placePhoto(g,img,W,0,h,o);const fc=o.fx>0&&photoFx(img,key,T,W,H,h,o);if(fc){g.globalAlpha=o.fx;g.imageSmoothingEnabled=T.id!=='pixel';g.drawImage(fc,0,0,W,h)}g.restore();

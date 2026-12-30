@@ -16,7 +16,7 @@ const PRE = { 원본: [0, 0, 0, 0], 화사하게: [12, 6, 18, 4], 따뜻하게: 
 const EMO = [...'🎂🎉🎁❤️💕⭐🌟🌸🌷🌻🍀🍁❄️⛄🎄🌙☀️🌈☁️🐑🐶🐱🐰🧸👶👨‍👩‍👧💍✈️🏖️🏕️⚽🎓📚☕🍰🥂👑🎀😊😍🥳'.matchAll(/\p{Extended_Pictographic}\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*/gu)].map((m) => m[0]);
 
 /* ───────── 상태 ───────── */
-const S = { tpl: 'ink', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 92, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
+const S = { tpl: 'ink', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 92, ah: 100, aw: 100, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* 저장소를 못 쓰면 기본값 */ }
 if (!TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'ink';
 if (S.v < 2) { S.sample = 'ai'; S.v = 2; }
@@ -81,7 +81,7 @@ const pushUndo = () => { undo.push(JSON.stringify(S.deco)); if (undo.length > 30
 function marksMap() { const o = {}; for (const k of S.marks) for (const [m, d] of k.lun ? fromLunar(k.m, k.d) : [[k.m, k.d]]) { const id = m + '-' + d; o[id] = o[id] ? o[id] + '·' + k.t : k.t; } return o; }
 /* 손대지 않은 사진은, 가로 화면이면 아래쪽이 달력에 가리므로 위쪽을 보여 준다 */
 const posOf = (m, wide) => S.pos[m] || [100, 50, wide ? 14 : 50];
-const opts = (m, t = T(), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, white: S.white, fx: live ? 0 : S.fx / 100, fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
+const opts = (m, t = T(), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, ah: S.ah / 100, aw: S.aw / 100, white: S.white, fx: live ? 0 : S.fx / 100, fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
 function mm() { let [, w, h] = PAPER[S.size]; if (S.size === 'custom') [w, h] = [S.cw, S.ch]; return S.land ? [h, w] : [w, h]; }
 const curPos = () => { const [a, b] = mm(); return posOf(S.month, a > b * 1.15); };
 function draw(c, W, H, m, small, x) { const p = photoOf(m); render(c, W, H, adjust(p, small), p.id + S.f, opts(m, T(), x, W > H * 1.15)); drawDeco(c.getContext('2d'), W, H, m); return c; }
@@ -91,9 +91,16 @@ async function fonts() { await loadFont(T(), labels()); await Promise.all([...ne
 let queued = 0, seq = 0;
 function paint() {
   if (queued) return; queued = 1; if (!live) $('busy').classList.add('on');
-  const go = async () => { const n = ++seq; queued = 0; const [a, b] = mm(), k = 1300 / Math.max(a, b); draw($('cv'), Math.round(a * k), Math.round(b * k), S.month, true); $('busy').classList.remove('on'); if (live) return; await fonts(); if (n === seq) draw($('cv'), Math.round(a * k), Math.round(b * k), S.month, true); };
+  const go = async () => { const n = ++seq; queued = 0; requestAnimationFrame(placeGrip); const [a, b] = mm(), k = 1300 / Math.max(a, b); draw($('cv'), Math.round(a * k), Math.round(b * k), S.month, true); $('busy').classList.remove('on'); if (live) return; await fonts(); if (n === seq) draw($('cv'), Math.round(a * k), Math.round(b * k), S.month, true); };
   live ? requestAnimationFrame(go) : setTimeout(go, 30);
 }
+/* 달력 윗변 손잡이: 끌어서 달력 높이를 바꾼다 */
+function placeGrip() { const c = $('cv'), a = c.area, g = $('grip'); if (!a) return; g.style.left = c.offsetLeft + (a[0] + a[2] / 2) * c.offsetWidth + 'px'; g.style.top = c.offsetTop + a[1] * c.offsetHeight + 'px'; g.hidden = false; }
+new ResizeObserver(placeGrip).observe($('wrap'));
+let gy = null;
+$('grip').onpointerdown = (e) => { e.preventDefault(); const a = $('cv').area; gy = { y: e.clientY, ah: S.ah, h: a[3] * $('cv').offsetHeight }; $('grip').setPointerCapture(e.pointerId); };
+$('grip').onpointermove = (e) => { if (!gy) return; S.ah = Math.round(Math.min(170, Math.max(65, gy.ah * (gy.h + gy.y - e.clientY) / gy.h))); live = true; refresh(); };
+$('grip').onpointerup = $('grip').onpointercancel = () => { if (!gy) return; gy = null; live = false; refresh(true); };
 /* 템플릿 견본: 내 사진이 있으면 내 사진으로 */
 let thumbRun = 0;
 function thumbs() {
@@ -111,7 +118,7 @@ function sync() {
   $('tpls').querySelectorAll('button').forEach((b) => press(b, b.dataset.t === S.tpl)); $('tdesc').textContent = `${T().name}: ${T().fxd}`;
   document.querySelectorAll('[data-white]').forEach((b) => press(b, +b.dataset.white === +S.white)); document.querySelectorAll('[data-fit]').forEach((b) => press(b, b.dataset.fit === S.fit));
   $('smp').querySelectorAll('button').forEach((b) => press(b, b.dataset.s === S.sample));
-  setR('alpha', S.alpha, '%'); setR('fx', S.fx, '%'); $('fx').disabled = !T().fx;
+  setR('alpha', S.alpha, '%'); setR('ah', S.ah, '%'); setR('aw', S.aw, '%'); $('aReset').disabled = S.ah === 100 && S.aw === 100; setR('fx', S.fx, '%'); $('fx').disabled = !T().fx;
   ['b', 'c', 's', 'w'].forEach((k, i) => setR(k, S.f[i])); $('presets').querySelectorAll('button').forEach((b) => press(b, PRE[b.textContent].join() === S.f.join()));
   const p = curPos(); setR('zoom', p[0], '%'); setR('px', p[1]); setR('py', p[2]);
   for (const k of ['names', 'lunar', 'mon']) $(k).checked = S[k];
@@ -131,7 +138,9 @@ const addSample = (k, t) => $('smp').append(btn(t, () => { S.sample = k; refresh
 [['ai', 'AI 인물'], ['woman', '지우'], ['man', '도윤'], ['couple', '커플'], ['hanbok', '한복'], ['scene', '사계절 풍경']].forEach((a) => addSample(...a));
 $('presets').append(...Object.entries(PRE).map(([k, v]) => btn(k, () => { S.f = [...v]; refresh(true); })));
 const range = (id, f, th) => { $(id).oninput = (e) => { f(+e.target.value); refresh(th); }; };
-range('alpha', (v) => (S.alpha = v)); range('fx', (v) => (S.fx = v)); ['b', 'c', 's', 'w'].forEach((k, i) => range(k, (v) => (S.f[i] = v), true));
+range('alpha', (v) => (S.alpha = v));
+for (const k of ['ah', 'aw']) { $(k).oninput = (e) => { S[k] = +e.target.value; live = true; refresh(); }; $(k).onchange = () => { live = false; refresh(true); }; }
+$('aReset').onclick = () => { S.ah = S.aw = 100; refresh(true); }; range('fx', (v) => (S.fx = v)); ['b', 'c', 's', 'w'].forEach((k, i) => range(k, (v) => (S.f[i] = v), true));
 ['zoom', 'px', 'py'].forEach((k, i) => { $(k).oninput = (e) => { const p = [...curPos()]; p[i] = +e.target.value; S.pos[S.month] = p; live = true; refresh(); }; $(k).onchange = () => { live = false; refresh(true); }; });
 document.querySelectorAll('[data-white]').forEach((b) => (b.onclick = () => { S.white = b.dataset.white === '1'; refresh(); }));
 document.querySelectorAll('[data-fit]').forEach((b) => (b.onclick = () => { S.fit = b.dataset.fit; refresh(true); }));

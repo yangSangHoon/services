@@ -15,6 +15,7 @@
 | [🛡️ 버텨라, 팀장님](https://yangsanghoon.github.io/services/team-leader/) | 팀원 불만·지각·상사 지시·희망퇴직 압박을 방패로 막고 정년까지 버티는 게임 |
 | [☕ 자바 개발자 키우기](https://yangsanghoon.github.io/services/study-develop/) | 공부방·시험장·실무실을 돌며 Java·SQL·Spring을 배우고 지망생에서 아키텍트까지 승급하는 학습 게임 |
 | [🐛 배포전야](https://yangsanghoon.github.io/services/debug-defense/) | 게임만 했는데 개발 용어가 익숙해지는 도트 디펜스. 용어 카드 61장과 바이브 코딩 프롬프트 |
+| [📅 사진 달력 2027](https://yangsanghoon.github.io/services/photo-calendar/) | 사진만 넣으면 2027년 달력 완성. 템플릿 16종, 꾸미기, 인쇄, 휴대폰·PC 배경화면 |
 
 ## 방문 통계
 

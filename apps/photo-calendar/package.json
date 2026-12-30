@@ -1,0 +1,19 @@
+{
+  "name": "@lab/photo-calendar",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "lab": {
+    "title": "사진 달력 2027",
+    "emoji": "📅",
+    "description": "사진만 넣으면 2027년 달력 완성. 수묵화·유화·만화 등 템플릿 16종, 인쇄와 배경화면까지"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@lab/core": "*",
+    "jspdf": "^4.2.1"
+  }
+}

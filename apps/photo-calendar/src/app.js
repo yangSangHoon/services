@@ -1,0 +1,227 @@
+import { track } from '@lab/core/track';
+import { TEMPLATES, YEAR, daysIn, fromLunar, fxCache, loadFont, mk, render } from './engine.js';
+import { PEOPLE } from './people.js';
+
+const APP = 'photo-calendar', KEY = APP + ':state';
+const $ = (id) => document.getElementById(id);
+const url = import.meta.env.VITE_SUPABASE_URL, anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+/* ───────── 크기: mm 는 종이, px 는 화면 ───────── */
+const PAPER = { a4: ['A4', 210, 297], a3: ['A3 벽걸이', 297, 420], a5: ['A5', 148, 210], b5: ['B5', 182, 257], desk: ['탁상 달력', 210, 150], p46: ['사진 4×6인치', 102, 152], p57: ['사진 5×7인치', 127, 178], sq: ['정사각형', 200, 200], custom: ['직접 입력', 210, 297] };
+const dpr = window.devicePixelRatio || 1, sw = Math.round(Math.min(screen.width, screen.height) * dpr), sh = Math.round(Math.max(screen.width, screen.height) * dpr);
+const isPhone = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
+const PHONE = [...(isPhone ? [[`이 휴대폰 (${sw}×${sh})`, sw, sh]] : []), ['아이폰 (1206×2622)', 1206, 2622], ['아이폰 프로 맥스 (1320×2868)', 1320, 2868], ['갤럭시 (1080×2340)', 1080, 2340], ['갤럭시 울트라 (1440×3120)', 1440, 3120]];
+const PC = [...(isPhone ? [] : [[`이 화면 (${sh}×${sw})`, sh, sw]]), ['풀HD (1920×1080)', 1920, 1080], ['QHD (2560×1440)', 2560, 1440], ['4K (3840×2160)', 3840, 2160], ['맥북 16:10 (2880×1800)', 2880, 1800], ['울트라와이드 (3440×1440)', 3440, 1440]];
+const PRE = { 원본: [0, 0, 0, 0], 화사하게: [12, 6, 18, 4], 따뜻하게: [4, 0, 8, 38], 시원하게: [4, 4, 4, -38], 선명하게: [0, 26, 24, 0], 파스텔: [20, -26, -14, 8], 빈티지: [6, -20, -34, 30], 흑백: [0, 12, -100, 0] };
+const EMO = [...'🎂🎉🎁❤️💕⭐🌟🌸🌷🌻🍀🍁❄️⛄🎄🌙☀️🌈☁️🐑🐶🐱🐰🧸👶👨‍👩‍👧💍✈️🏖️🏕️⚽🎓📚☕🍰🥂👑🎀😊😍🥳'.matchAll(/\p{Extended_Pictographic}\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*/gu)].map((m) => m[0]);
+
+/* ───────── 상태 ───────── */
+const S = { tpl: 'ink', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 92, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'woman', margin: 0, phone: 0, pc: 0 };
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* 저장소를 못 쓰면 기본값 */ }
+if (!TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'ink';
+if (!PEOPLE[S.sample] && S.sample !== 'ai') S.sample = 'woman';
+if (!PAPER[S.size]) S.size = 'a4';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 무시 */ } };
+const T = () => TEMPLATES.find((t) => t.id === S.tpl);
+const photos = {}; // 0=모든 달, 1~12=그 달만. {img, small, id}
+let aiPhoto = null, sel = null, live = false, undo = [], uid = 1;
+
+const dbp = new Promise((ok) => { try { const r = indexedDB.open(APP, 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch { ok(null); } });
+const idb = async (mode, f) => { const d = await dbp; if (!d) return; return new Promise((ok) => { const t = d.transaction('p', mode), r = f(t.objectStore('p')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => ok(); }); };
+
+function toast(s) { $('msg').textContent = s; $('msg').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => ($('msg').hidden = true), 3800); }
+const fitTo = (img, max) => { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, s = Math.min(1, max / Math.max(w, h)), c = mk(w * s, h * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; };
+const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const toBlob = (c, type = 'image/jpeg', q = 0.93) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('blob'))), type, q));
+async function readFile(file, max) { const u = URL.createObjectURL(file); try { return fitTo(await loadImg(u), max); } finally { URL.revokeObjectURL(u); } }
+const entry = (img) => ({ img, small: fitTo(img, 1500), id: 'u' + uid++ });
+
+const samples = {};
+function photoOf(m) {
+  const p = photos[m] || photos[0] || (m === 0 && Object.values(photos)[0]);
+  if (p) return p;
+  if (S.sample === 'ai' && aiPhoto) return aiPhoto;
+  const name = S.sample === 'ai' ? 'woman' : S.sample, k = name + (m || 4);
+  if (!samples[k]) { const c = PEOPLE[name](m || 4); samples[k] = { img: c, small: c, id: 's' + k }; }
+  return samples[k];
+}
+const hasOwn = () => Object.keys(photos).length > 0;
+
+/* 밝기·대비·채도·따뜻함 */
+const adjCache = new Map();
+function adjust(p, small) {
+  const src = small ? p.small : p.img, [b, c, s, w] = S.f; if (!(b || c || s || w)) return src;
+  const k = [p.id, small, ...S.f].join(); if (adjCache.has(k)) return adjCache.get(k);
+  const o = mk(src.width, src.height), g = o.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0);
+  const d = g.getImageData(0, 0, o.width, o.height), p8 = d.data, C = c < 0 ? 1 + c / 140 : 1 + c / 70, St = 1 + s / 100, B = b * 0.9, R = w * 0.42;
+  for (let i = 0; i < p8.length; i += 4) { const r = p8[i], q = p8[i + 1], z = p8[i + 2], l = r * 0.3 + q * 0.59 + z * 0.11; p8[i] = (l + (r - l) * St - 128) * C + 128 + B + R; p8[i + 1] = (l + (q - l) * St - 128) * C + 128 + B + R * 0.15; p8[i + 2] = (l + (z - l) * St - 128) * C + 128 + B - R; }
+  g.putImageData(d, 0, 0); adjCache.set(k, o); if (adjCache.size > 3) adjCache.delete(adjCache.keys().next().value); return o;
+}
+
+/* ───────── 꾸미기 ───────── */
+const items = (m = S.month) => S.deco[m] || [];
+const isEmo = (it) => it.k === 'e';
+const boxes = new WeakMap();
+function drawDeco(g, W, H, m) {
+  const u = Math.min(W, H);
+  for (const it of items(m)) {
+    const px = it.size / 100 * u; g.save(); g.translate(it.x * W, it.y * H); g.rotate(it.rot * Math.PI / 180);
+    g.font = isEmo(it) ? `${px}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif` : `${px}px "${it.font}","Gowun Dodum",sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    if (!isEmo(it)) { const [r, q, b] = [1, 3, 5].map((i) => parseInt(it.col.slice(i, i + 2), 16)); g.strokeStyle = r * 3 + q * 6 + b > 1500 ? 'rgba(30,15,12,.8)' : 'rgba(255,255,255,.92)'; g.lineWidth = px * 0.14; g.strokeText(it.t, 0, 0); g.fillStyle = it.col; } else g.fillStyle = '#000';
+    g.fillText(it.t, 0, 0); boxes.set(it, [g.measureText(it.t).width / 2 / u + 0.012, it.size / 170 + 0.012]);
+    if (it === sel && g.canvas === $('cv')) { const [a, b] = boxes.get(it); g.setLineDash([u * 0.012, u * 0.008]); g.strokeStyle = '#c92a1b'; g.lineWidth = u * 0.004; g.strokeRect(-a * u, -b * u, a * 2 * u, b * 2 * u); }
+    g.restore();
+  }
+}
+const pushUndo = () => { undo.push(JSON.stringify(S.deco)); if (undo.length > 30) undo.shift(); $('undo').disabled = false; };
+
+/* ───────── 그리기 ───────── */
+function marksMap() { const o = {}; for (const k of S.marks) for (const [m, d] of k.lun ? fromLunar(k.m, k.d) : [[k.m, k.d]]) { const id = m + '-' + d; o[id] = o[id] ? o[id] + '·' + k.t : k.t; } return o; }
+/* 손대지 않은 사진은, 가로 화면이면 아래쪽이 달력에 가리므로 위쪽을 보여 준다 */
+const posOf = (m, wide) => S.pos[m] || [100, 50, wide ? 14 : 50];
+const opts = (m, t = T(), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, white: S.white, fx: live ? 0 : S.fx / 100, fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
+function mm() { let [, w, h] = PAPER[S.size]; if (S.size === 'custom') [w, h] = [S.cw, S.ch]; return S.land ? [h, w] : [w, h]; }
+const curPos = () => { const [a, b] = mm(); return posOf(S.month, a > b * 1.15); };
+function draw(c, W, H, m, small, x) { const p = photoOf(m); render(c, W, H, adjust(p, small), p.id + S.f, opts(m, T(), x, W > H * 1.15)); drawDeco(c.getContext('2d'), W, H, m); return c; }
+const labels = () => S.marks.map((m) => m.t).join('') + Object.values(S.deco).flat().map((i) => i.t).join('');
+async function fonts() { await loadFont(T(), labels()); await Promise.all([...new Set(Object.values(S.deco).flat().map((i) => i.font).filter(Boolean))].map((f) => document.fonts.load(`20px "${f}"`, labels()).catch(() => 0))); }
+
+let queued = 0, seq = 0;
+function paint() {
+  if (queued) return; queued = 1; if (!live) $('busy').classList.add('on');
+  const go = async () => { const n = ++seq; queued = 0; const [a, b] = mm(), k = 1300 / Math.max(a, b); draw($('cv'), Math.round(a * k), Math.round(b * k), S.month, true); $('busy').classList.remove('on'); if (live) return; await fonts(); if (n === seq) draw($('cv'), Math.round(a * k), Math.round(b * k), S.month, true); };
+  live ? requestAnimationFrame(go) : setTimeout(go, 30);
+}
+/* 템플릿 견본: 내 사진이 있으면 내 사진으로 */
+let thumbRun = 0;
+function thumbs() {
+  clearTimeout(thumbs.t);
+  thumbs.t = setTimeout(async () => { const run = ++thumbRun, m = S.month || 1, src = fitTo(adjust(photoOf(m), true), 460), key = 't' + photoOf(m).id + S.f;
+    for (const t of TEMPLATES) { await new Promise((r) => setTimeout(r, 8)); if (run !== thumbRun) return; const c = $('tpls').querySelector(`[data-t=${t.id}] canvas`); const go = () => render(c, 270, 360, src, key, opts(m, t, { fx: 1, alpha: Math.max(0.6, S.alpha / 100), marks: {}, names: false, lunar: false, white: false })); go(); loadFont(t).then(() => run === thumbRun && go()); } }, 250);
+}
+const refresh = (th) => { save(); sync(); paint(); if (th) thumbs(); };
+
+/* ───────── 화면 맞추기 ───────── */
+const press = (el, on) => el.setAttribute('aria-pressed', on);
+const setR = (id, v, unit = '') => { $(id).value = v; $(id).parentElement.querySelector('output').textContent = v + unit; };
+function sync() {
+  $('months').querySelectorAll('button').forEach((b, i) => { press(b, i === S.month); b.classList.toggle('own', !!photos[i]); });
+  $('tpls').querySelectorAll('button').forEach((b) => press(b, b.dataset.t === S.tpl)); $('tdesc').textContent = `${T().name}: ${T().fxd}`;
+  document.querySelectorAll('[data-white]').forEach((b) => press(b, +b.dataset.white === +S.white)); document.querySelectorAll('[data-fit]').forEach((b) => press(b, b.dataset.fit === S.fit));
+  $('smp').querySelectorAll('button').forEach((b) => press(b, b.dataset.s === S.sample));
+  setR('alpha', S.alpha, '%'); setR('fx', S.fx, '%'); $('fx').disabled = !T().fx;
+  ['b', 'c', 's', 'w'].forEach((k, i) => setR(k, S.f[i])); $('presets').querySelectorAll('button').forEach((b) => press(b, PRE[b.textContent].join() === S.f.join()));
+  const p = curPos(); setR('zoom', p[0], '%'); setR('px', p[1]); setR('py', p[2]);
+  for (const k of ['names', 'lunar', 'mon']) $(k).checked = S[k];
+  $('oneT').textContent = S.month ? `${S.month}월 사진만 바꾸기` : '연간 사진만 바꾸기'; $('samples').hidden = hasOwn(); $('clear').hidden = !hasOwn();
+  $('size').value = S.size; $('cust').hidden = S.size !== 'custom'; $('cw').value = S.cw; $('ch').value = S.ch; const [a, b] = mm(); $('turn').textContent = a > b ? '세로로 돌리기' : '가로로 돌리기'; $('turn').disabled = a === b; $('paper').textContent = `${a}×${b}mm`; $('margin').value = S.margin;
+  if (sel && !items().includes(sel)) sel = null; $('edit').hidden = !sel;
+  if (sel) { $('eT').textContent = sel.t; setR('eSize', sel.size); setR('eRot', sel.rot, '°'); $('eColL').hidden = $('eFont').hidden = isEmo(sel); if (!isEmo(sel)) { $('eCol').value = sel.col; $('eFont').value = sel.font; } }
+  $('marks').replaceChildren(...S.marks.map((k, i) => { const li = document.createElement('li'), t = document.createElement('span'), x = document.createElement('button'); const sol = k.lun ? fromLunar(k.m, k.d).map(([m, d]) => `${m}월 ${d}일`).join(', ') : ''; t.textContent = `${k.lun ? '음력 ' : ''}${k.m}월 ${k.d}일 ${k.t}${k.lun ? (sol ? ` (양력 ${sol})` : ' (2027년에 없음)') : ''}`; x.textContent = '지우기'; x.setAttribute('aria-label', k.t + ' 지우기'); x.onclick = () => { S.marks.splice(i, 1); refresh(); }; li.append(t, x); return li; }));
+}
+
+/* ───────── 조작 연결 ───────── */
+const btn = (t, f, d = {}) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; Object.assign(b.dataset, d); b.onclick = f; return b; };
+$('months').append(...['연간', ...Array.from({ length: 12 }, (_, i) => i + 1 + '월')].map((t, i) => btn(t, () => { S.month = i; sel = null; refresh(true); })));
+$('tpls').append(...TEMPLATES.map((t) => { const b = btn('', () => { S.tpl = t.id; refresh(); }, { t: t.id }), s = document.createElement('span'); s.textContent = t.name; const c = mk(270, 360); c.setAttribute('aria-hidden', 'true'); b.append(c, s); return b; }));
+$('next').onclick = () => { const i = TEMPLATES.indexOf(T()); S.tpl = TEMPLATES[(i + 1) % TEMPLATES.length].id; refresh(); };
+const addSample = (k, t) => $('smp').append(btn(t, () => { S.sample = k; refresh(true); }, { s: k }));
+[['woman', '지우'], ['man', '도윤'], ['couple', '커플'], ['hanbok', '한복'], ['scene', '사계절 풍경']].forEach((a) => addSample(...a));
+/* public/sample-person.jpg 를 넣으면 AI 인물 예시가 자동으로 생긴다 */
+if (import.meta.env.VITE_AI_SAMPLE) loadImg('./sample-person.jpg').then((i) => { aiPhoto = entry(fitTo(i, 1600)); addSample('ai', 'AI 인물'); sync(); if (S.sample === 'ai') refresh(true); }).catch(() => {});
+$('presets').append(...Object.entries(PRE).map(([k, v]) => btn(k, () => { S.f = [...v]; refresh(true); })));
+const range = (id, f, th) => { $(id).oninput = (e) => { f(+e.target.value); refresh(th); }; };
+range('alpha', (v) => (S.alpha = v)); range('fx', (v) => (S.fx = v)); ['b', 'c', 's', 'w'].forEach((k, i) => range(k, (v) => (S.f[i] = v), true));
+['zoom', 'px', 'py'].forEach((k, i) => { $(k).oninput = (e) => { const p = [...curPos()]; p[i] = +e.target.value; S.pos[S.month] = p; live = true; refresh(); }; $(k).onchange = () => { live = false; refresh(true); }; });
+document.querySelectorAll('[data-white]').forEach((b) => (b.onclick = () => { S.white = b.dataset.white === '1'; refresh(); }));
+document.querySelectorAll('[data-fit]').forEach((b) => (b.onclick = () => { S.fit = b.dataset.fit; refresh(true); }));
+for (const k of ['names', 'lunar', 'mon']) $(k).onchange = (e) => { S[k] = e.target.checked; refresh(k === 'mon'); };
+
+async function setPhoto(slot, file) { const c = await readFile(file, 3200), b = await toBlob(c, 'image/jpeg', 0.92); photos[slot] = entry(c); await idb('readwrite', (s) => s.put(b, slot)); }
+async function take(files, one) {
+  files = [...files].filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name)); if (!files.length) return; let bad = 0; $('busy').classList.add('on');
+  if (one) { await setPhoto(S.month, files[0]).catch(() => bad++); delete S.pos[S.month]; }
+  else if (files.length === 1) { await setPhoto(0, files[0]).then(async () => { for (let i = 1; i < 13; i++) { delete photos[i]; await idb('readwrite', (s) => s.delete(i)); } S.pos = {}; }).catch(() => bad++); }
+  else { let i = 1; for (const f of files) { if (i > 12) break; try { await setPhoto(i, f); delete S.pos[i]; i++; } catch { bad++; } } if (files.length > 12) toast('앞에서부터 12장만 넣었어요.'); if (S.month >= i) S.month = 1; }
+  if (bad) toast(`${bad}장은 이 브라우저에서 열 수 없는 형식이에요. JPG나 PNG로 바꿔 주세요.`); if (hasOwn()) track(APP, 'photo'); refresh(true);
+}
+$('files').onchange = async (e) => { const f = [...e.target.files]; e.target.value = ''; await take(f); }; $('one').onchange = async (e) => { const f = [...e.target.files]; e.target.value = ''; await take(f, true); };
+addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => { e.preventDefault(); if (e.target.id !== 'iImg') take(e.dataTransfer.files); });
+$('clear').onclick = async () => { for (const k in photos) delete photos[k]; S.pos = {}; await idb('readwrite', (s) => s.clear()); refresh(true); toast('이 브라우저에 있던 사진을 모두 지웠어요.'); };
+
+const FN = [...new Set(TEMPLATES.map((t) => t.f))]; $('eFont').append(...FN.map((f) => new Option(f === 'Jua' ? '주아' : TEMPLATES.find((t) => t.f === f).name + ' 글씨', f)));
+function add(it) { pushUndo(); const n = items().length; sel = { x: 0.5 + ((n % 3) - 1) * 0.18, y: 0.2 + (n % 4) * 0.06, rot: 0, ...it }; (S.deco[S.month] ||= []).push(sel); refresh(); }
+$('addTxt').onclick = () => { const t = $('txt').value.trim(); if (!t) return $('txt').focus(); add({ k: 't', t, size: 9, col: '#c92a1b', font: T().f }); $('txt').value = ''; }; $('txt').onkeydown = (e) => e.key === 'Enter' && !e.isComposing && $('addTxt').click();
+$('emo').append(...EMO.map((e) => btn(e, () => add({ k: 'e', t: e, size: 12 }))));
+const ed = (id, f) => { $(id).onpointerdown = pushUndo; $(id).oninput = (e) => { if (sel) { f(e.target.value); refresh(); } }; }; ed('eSize', (v) => (sel.size = +v)); ed('eRot', (v) => (sel.rot = +v)); ed('eCol', (v) => (sel.col = v)); ed('eFont', (v) => (sel.font = v));
+$('eDel').onclick = () => { pushUndo(); S.deco[S.month] = items().filter((i) => i !== sel); sel = null; refresh(); };
+$('eAll').onclick = () => { pushUndo(); for (let m = 1; m <= 12; m++) if (m !== S.month) (S.deco[m] ||= []).push({ ...sel }); refresh(); toast('1월부터 12월까지 똑같이 넣었어요.'); };
+$('undo').onclick = () => { if (!undo.length) return; S.deco = JSON.parse(undo.pop()); sel = null; $('undo').disabled = !undo.length; refresh(); };
+
+/* 미리보기에서 끌기: 꾸미기 위면 꾸미기, 아니면(마우스) 사진 */
+const cv = $('cv'); let drag = null;
+const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+function hit(x, y) { const u = Math.min(cv.width, cv.height), W = cv.width / u, H = cv.height / u; return [...items()].reverse().find((it) => { const b = boxes.get(it); if (!b) return; const a = -it.rot * Math.PI / 180, dx = (x - it.x) * W, dy = (y - it.y) * H; return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) < Math.max(b[0], 0.05) && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) < Math.max(b[1], 0.05); }); }
+cv.addEventListener('touchstart', (e) => { const p = at(e.touches[0]); if (hit(...p)) e.preventDefault(); }, { passive: false });
+cv.onpointerdown = (e) => { const [x, y] = at(e), h = hit(x, y); if (h) { pushUndo(); drag = { it: h, dx: h.x - x, dy: h.y - y }; } else if (e.pointerType === 'mouse') drag = { x, y, p: curPos() }; if (sel !== h) { sel = h || null; refresh(); } if (drag) cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = (e) => { if (!drag) return; const [x, y] = at(e); if (drag.it) { drag.it.x = Math.min(1, Math.max(0, x + drag.dx)); drag.it.y = Math.min(1, Math.max(0, y + drag.dy)); } else { if (Math.hypot(x - drag.x, y - drag.y) < 0.004) return; const im = photoOf(S.month).small, s = Math.max(cv.width / im.width, cv.height / im.height) * drag.p[0] / 100, ex = im.width * s - cv.width, ey = im.height * s - cv.height, c = (v) => Math.round(Math.min(100, Math.max(0, v))); S.pos[S.month] = [drag.p[0], ex > 1 ? c(drag.p[1] - (x - drag.x) * cv.width / ex * 100) : drag.p[1], ey > 1 ? c(drag.p[2] - (y - drag.y) * cv.height / ey * 100) : drag.p[2]]; } live = true; refresh(); };
+cv.onpointerup = cv.onpointercancel = () => { if (!drag) return; drag = null; if (live) { live = false; refresh(true); } };
+cv.onkeydown = (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (sel && d) { e.preventDefault(); sel.x += d[0] * 0.01; sel.y += d[1] * 0.01; refresh(); } else if (sel && (e.key === 'Delete' || e.key === 'Backspace')) $('eDel').click(); };
+
+$('mm').append(...Array.from({ length: 12 }, (_, i) => new Option(i + 1 + '월', i + 1))); $('md').append(...Array.from({ length: 31 }, (_, i) => new Option(i + 1 + '일', i + 1)));
+$('addMark').onclick = () => { const m = +$('mm').value, d = +$('md').value, t = $('ml').value.trim(), lun = $('mlun').checked; if (!t) return $('ml').focus(); if (lun ? d > 30 : d > daysIn(m)) return toast('없는 날짜예요. 날짜를 확인해 주세요.'); S.marks.push({ m, d, t, lun }); S.marks.sort((a, b) => a.m - b.m || a.d - b.d); $('ml').value = ''; if (S.month) S.month = lun ? fromLunar(m, d)[0]?.[0] ?? S.month : m; refresh(true); };
+$('ml').onkeydown = (e) => e.key === 'Enter' && !e.isComposing && $('addMark').click();
+
+$('size').append(...Object.entries(PAPER).map(([k, [t, w, h]]) => new Option(k === 'custom' ? t : `${t} (${w}×${h}mm)`, k)));
+$('size').onchange = (e) => { S.size = e.target.value; S.land = false; refresh(); }; $('turn').onclick = () => { S.land = !S.land; refresh(); };
+for (const k of ['cw', 'ch']) $(k).onchange = (e) => { S[k] = Math.min(900, Math.max(50, Math.round(+e.target.value) || 210)); S.land = false; refresh(); };
+$('margin').onchange = (e) => { S.margin = +e.target.value; save(); };
+for (const [id, L] of [['phone', PHONE], ['pc', PC]]) { $(id).append(...L.map(([t], i) => new Option(t, i))); $(id).value = S[id] in L ? S[id] : 0; $(id).onchange = (e) => { S[id] = +e.target.value; save(); }; }
+
+/* ───────── 저장 · 인쇄 ───────── */
+const mname = (m) => (m ? `${m}월` : '연간');
+async function give(blob, name) {
+  const f = new File([blob], name, { type: blob.type });
+  if (isPhone && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('저장했어요. 다운로드 폴더를 확인해 주세요.');
+}
+async function run(b, ev, f) { const t = b.textContent; document.querySelectorAll('#side button').forEach((x) => (x.disabled = true)); try { await fonts(); b.textContent = '만드는 중'; await new Promise((r) => setTimeout(r, 40)); await f((s) => (b.textContent = s)); track(APP, ev); } catch (e) { console.error(e); toast('만들지 못했어요. 크기를 줄여 다시 해 주세요.'); } finally { document.querySelectorAll('#side button').forEach((x) => (x.disabled = false)); b.textContent = t; $('undo').disabled = !undo.length; sync(); } }
+const big = (m, W, H, x) => { const c = draw(mk(1, 1), W, H, m, false, x); fxCache.clear(); return c; };
+const paperPx = (dpi) => { const [a, b] = mm(), k = Math.min(dpi / 25.4, 4000 / Math.max(a, b)); return [Math.round(a * k), Math.round(b * k)]; };
+$('dPhone').onclick = (e) => run(e.target, 'save-phone', async () => { const [, w, h] = PHONE[$('phone').value]; await give(await toBlob(big(S.month, w, h, { phone: true })), `${YEAR} ${mname(S.month)} 휴대폰 배경화면.jpg`); });
+$('dPc').onclick = (e) => run(e.target, 'save-pc', async () => { const [, w, h] = PC[$('pc').value]; await give(await toBlob(big(S.month, w, h)), `${YEAR} ${mname(S.month)} PC 배경화면.jpg`); });
+$('dImg').onclick = (e) => run(e.target, 'save-image', async () => { await give(await toBlob(big(S.month, ...paperPx(300))), `${YEAR} ${mname(S.month)} 달력.jpg`); });
+$('dPdf').onclick = (e) => run(e.target, 'save-pdf', async (say) => { const { jsPDF } = await import('jspdf'), [a, b] = mm(), d = S.margin; const o = a > b ? 'l' : 'p', pdf = new jsPDF({ unit: 'mm', format: [a, b], orientation: o }); for (let m = 1; m <= 12; m++) { say(`${m}월 만드는 중`); await new Promise((r) => setTimeout(r, 20)); if (m > 1) pdf.addPage([a, b], o); const c = big(m, ...paperPx(200)), k = Math.min((a - 2 * d) / a, (b - 2 * d) / b); pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', a * (1 - k) / 2, b * (1 - k) / 2, a * k, b * k); c.width = 1; } await give(pdf.output('blob'), `${YEAR} 사진 달력 12개월.pdf`); });
+const print = (b, ms) => run(b, 'print', async (say) => {
+  const [a, h] = mm(), st = $('pstyle') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'pstyle' })); st.textContent = `@page{size:${a}mm ${h}mm;margin:0}@media print{#print div{width:${a}mm;height:${h - 0.2}mm;padding:${S.margin}mm}}`;
+  $('print').querySelectorAll('img').forEach((i) => URL.revokeObjectURL(i.src)); $('print').replaceChildren();
+  for (const m of ms) { say(`${mname(m)} 만드는 중`); await new Promise((r) => setTimeout(r, 20)); const c = big(m, ...paperPx(ms.length > 1 ? 200 : 300)), u = URL.createObjectURL(await toBlob(c)); c.width = 1; const i = await loadImg(u), d = document.createElement('div'); i.alt = ''; await i.decode().catch(() => 0); d.append(i); $('print').append(d); }
+  window.print();
+});
+$('pOne').onclick = (e) => print(e.target, [S.month]); $('pAll').onclick = (e) => print(e.target, Array.from({ length: 12 }, (_, i) => i + 1));
+
+/* ───────── 템플릿 의견 ───────── */
+let shot = null;
+$('iImg').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { let c = await readFile(f, 1100), q = 0.82; shot = c.toDataURL('image/jpeg', q); while (shot.length > 380000) { c = fitTo(c, Math.max(c.width, c.height) * 0.8); shot = c.toDataURL('image/jpeg', (q -= 0.05)); } $('shot').src = shot; $('shot').hidden = $('iNo').hidden = false; } catch { toast('이 이미지는 열 수 없어요. JPG나 PNG로 넣어 주세요.'); } };
+$('iNo').onclick = () => { shot = null; $('shot').hidden = $('iNo').hidden = true; };
+$('form').onsubmit = async (e) => {
+  e.preventDefault(); $('iSend').disabled = true; $('iMsg').textContent = '보내는 중이에요.'; let v; try { v = localStorage.getItem('lab:visitor'); if (!v) { v = crypto.randomUUID(); localStorage.setItem('lab:visitor', v); } } catch { v = crypto.randomUUID(); }
+  try { const r = await fetch(`${url}/rest/v1/rpc/photo_calendar_send_idea`, { method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_style: $('iStyle').value.trim(), p_body: $('iBody').value.trim(), p_image: shot, p_visitor: v }) }); if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message); } e.target.reset(); $('iNo').click(); $('iMsg').textContent = '잘 받았어요. 고맙습니다!'; track(APP, 'idea'); }
+  catch (x) { $('iMsg').textContent = x.message === 'TOO_MANY' ? '의견을 많이 보내 주셨네요. 잠시 뒤에 다시 보내 주세요.' : '지금은 보내지 못했어요. 적은 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.'; } finally { $('iSend').disabled = false; }
+};
+async function inbox() {
+  const on = location.hash === '#ideas'; $('inbox').hidden = !on; if (!on) return; $('inbox').scrollIntoView(); $('inMsg').textContent = '불러오는 중이에요.';
+  const { supabase } = await import('@lab/core'), { data, error } = await supabase.from('photo_calendar_ideas').select('*').order('created_at', { ascending: false }).limit(100);
+  if (error || !data.length) { $('box').replaceChildren(); $('inMsg').textContent = error ? '의견함을 열지 못했어요. 통계 페이지에서 운영자로 로그인한 뒤 다시 열어 주세요.' : '보이는 의견이 없어요. 운영자 계정이라면 통계 페이지에서 로그인했는지 확인해 주세요.'; return; }
+  $('inMsg').textContent = `최근 의견 ${data.length}개`; $('box').replaceChildren(...data.map((d) => { const li = document.createElement('li'), b = document.createElement('b'), p = document.createElement('span'), s = document.createElement('small'); b.textContent = d.style; p.textContent = d.body; s.textContent = new Date(d.created_at).toLocaleString('ko-KR'); li.append(b, p); if (/^data:image\/jpeg;base64,/.test(d.image || '')) { const i = new Image(); i.src = d.image; i.alt = '참고 이미지'; li.append(i); } li.append(s); return li; }));
+}
+addEventListener('hashchange', inbox);
+
+/* 시작 */
+(async () => {
+  sync(); paint(); thumbs(); inbox();
+  const ks = (await idb('readonly', (s) => s.getAllKeys())) || []; let n = 0;
+  for (const k of ks) { const b = await idb('readonly', (s) => s.get(k)); if (b) try { photos[k] = entry(await readFile(b, 3200)); n++; } catch { /* 깨진 사진은 건너뛴다 */ } }
+  if (n) refresh(true);
+})();

@@ -16,13 +16,16 @@ const PRE = { 원본: [0, 0, 0, 0], 화사하게: [12, 6, 18, 4], 따뜻하게: 
 const EMO = [...'🎂🎉🎁❤️💕⭐🌟🌸🌷🌻🍀🍁❄️⛄🎄🌙☀️🌈☁️🐑🐶🐱🐰🧸👶👨‍👩‍👧💍✈️🏖️🏕️⚽🎓📚☕🍰🥂👑🎀😊😍🥳'.matchAll(/\p{Extended_Pictographic}\uFE0F?(\u200D\p{Extended_Pictographic}\uFE0F?)*/gu)].map((m) => m[0]);
 
 /* ───────── 상태 ───────── */
-const S = { tpl: 'mini', fxn: 'auto', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 100, ah: 100, aw: 100, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
+const S = { view: 'paper', tpl: 'mini', fxn: 'auto', month: 1, size: 'a4', land: false, cw: 210, ch: 297, alpha: 100, ah: 100, aw: 100, fx: 100, white: false, fit: 'full', names: true, lunar: false, mon: false, f: [0, 0, 0, 0], pos: {}, marks: [], deco: {}, sample: 'ai', v: 0, margin: 0, phone: 0, pc: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* 저장소를 못 쓰면 기본값 */ }
 if (S.tpl !== 'bymonth' && !TEMPLATES.some((t) => t.id === S.tpl)) S.tpl = 'mini';
 if (S.v < 2) { S.sample = 'ai'; S.v = 2; }
 if (S.v < 3) { if (S.alpha === 92) S.alpha = 100; S.v = 3; }
 if (!PEOPLE[S.sample] && S.sample !== 'ai') S.sample = 'woman';
 if (!PAPER[S.size]) S.size = 'a4';
+if (!['paper', 'phone', 'pc'].includes(S.view)) S.view = 'paper';
+if (!PHONE[S.phone]) S.phone = 0;
+if (!PC[S.pc]) S.pc = 0;
 if (!FILTERS.some((f) => f[0] === S.fxn)) S.fxn = 'auto';
 const fxNow = () => (S.fxn === 'auto' ? T().fx || 'none' : S.fxn);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 무시 */ } };
@@ -85,8 +88,10 @@ const pushUndo = () => { undo.push(JSON.stringify(S.deco)); if (undo.length > 30
 function marksMap() { const o = {}; for (const k of S.marks) for (const [m, d] of k.lun ? fromLunar(k.m, k.d) : [[k.m, k.d]]) { const id = m + '-' + d; o[id] = o[id] ? o[id] + '·' + k.t : k.t; } return o; }
 /* 손대지 않은 사진은, 가로 화면이면 아래쪽이 달력에 가리므로 위쪽을 보여 준다 */
 const posOf = (m, wide) => S.pos[m] || [100, 50, wide ? 14 : 50];
-const opts = (m, t = T(m), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, ah: S.ah / 100, aw: S.aw / 100, white: S.white, fxn: S.fxn, fx: S.fx / 100, live, fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
-function mm() { let [, w, h] = PAPER[S.size]; if (S.size === 'custom') [w, h] = [S.cw, S.ch]; return S.land ? [h, w] : [w, h]; }
+const opts = (m, t = T(m), x = {}, wide = false) => { const p = posOf(m, wide); return { T: t, month: m, alpha: S.alpha / 100, ah: S.ah / 100, aw: S.aw / 100, white: S.white, fxn: S.fxn, fx: S.fx / 100, live, phone: S.view === 'phone', fit: S.fit, mon: S.mon, lunar: S.lunar, names: S.names, marks: marksMap(), zoom: p[0] / 100, px: p[1] / 100, py: p[2] / 100, ...x }; };
+/* 미리보기 비율 = 저장 비율. 화면용이면 그 화면의 픽셀 비율을 쓰고, 종이로 뽑을 때만 긴 변을 297mm로 본다 */
+const scr = () => (S.view === 'phone' ? PHONE[S.phone] : S.view === 'pc' ? PC[S.pc] : null);
+function mm() { const v = scr(); if (v) { const k = 297 / Math.max(v[1], v[2]); return [Math.round(v[1] * k * 10) / 10, Math.round(v[2] * k * 10) / 10]; } let [, w, h] = PAPER[S.size]; if (S.size === 'custom') [w, h] = [S.cw, S.ch]; return S.land ? [h, w] : [w, h]; }
 const curPos = () => { const [a, b] = mm(); return posOf(S.month, a > b * 1.15); };
 function draw(c, W, H, m, small, x) { const p = photoOf(m); render(c, W, H, adjust(p, small), p.id + S.f, opts(m, T(m), x, W > H * 1.15)); drawDeco(c.getContext('2d'), W, H, m); return c; }
 const labels = () => S.marks.map((m) => m.t).join('') + Object.values(S.deco).flat().map((i) => i.t).join('');
@@ -130,7 +135,7 @@ function sync() {
   const p = curPos(); setR('zoom', p[0], '%'); setR('px', Math.round(p[1])); setR('py', Math.round(p[2])); $('rPos').disabled = !S.pos[S.month]; $('rAll').disabled = !Object.keys(S.pos).length; $('rPos').textContent = S.month ? `${S.month}월 사진 처음으로` : '연간 사진 처음으로'; $('tip').hidden = !!S.tip;
   for (const k of ['names', 'lunar', 'mon']) $(k).checked = S[k];
   $('oneT').textContent = S.month ? `${S.month}월 사진만 바꾸기` : '연간 사진만 바꾸기'; $('samples').hidden = hasOwn(); $('clear').hidden = !hasOwn();
-  $('size').value = S.size; $('cust').hidden = S.size !== 'custom'; $('cw').value = S.cw; $('ch').value = S.ch; const [a, b] = mm(); $('turn').textContent = a > b ? '세로로 돌리기' : '가로로 돌리기'; $('turn').disabled = a === b; $('paper').textContent = `${a}×${b}mm`; $('margin').value = S.margin;
+  $('size').value = S.size; $('cust').hidden = S.size !== 'custom'; $('cw').value = S.cw; $('ch').value = S.ch; const [a, b] = mm(); $('turn').textContent = a > b ? '세로로 돌리기' : '가로로 돌리기'; $('turn').disabled = a === b || !!scr(); $('paper').textContent = `${a}×${b}mm`; document.querySelectorAll('[data-view]').forEach((x) => press(x, x.dataset.view === S.view)); $('fitHint').textContent = S.view === 'paper' ? '미리보기를 그대로 줄여 담고, 남는 곳은 같은 색으로 채워요. 화면을 꽉 채우려면 미리보기 위에서 휴대폰이나 PC를 고르세요.' : '미리보기에 보이는 그대로 저장돼요.'; $('margin').value = S.margin;
   if (sel && !items().includes(sel)) sel = null; $('edit').hidden = !sel;
   if (sel) { $('eT').textContent = sel.t; setR('eSize', sel.size); setR('eRot', sel.rot, '°'); $('eColL').hidden = $('eFont').hidden = isEmo(sel); if (!isEmo(sel)) { $('eCol').value = sel.col; $('eFont').value = sel.font; } }
   $('marks').replaceChildren(...S.marks.map((k, i) => { const li = document.createElement('li'), t = document.createElement('span'), x = document.createElement('button'); const sol = k.lun ? fromLunar(k.m, k.d).map(([m, d]) => `${m}월 ${d}일`).join(', ') : ''; t.textContent = `${k.lun ? '음력 ' : ''}${k.m}월 ${k.d}일 ${k.t}${k.lun ? (sol ? ` (양력 ${sol})` : ' (2027년에 없음)') : ''}`; x.textContent = '지우기'; x.setAttribute('aria-label', k.t + ' 지우기'); x.onclick = () => { S.marks.splice(i, 1); refresh(); }; li.append(t, x); return li; }));
@@ -215,10 +220,11 @@ $('addMark').onclick = () => { const m = +$('mm').value, d = +$('md').value, t =
 $('ml').onkeydown = (e) => e.key === 'Enter' && !e.isComposing && $('addMark').click();
 
 $('size').append(...Object.entries(PAPER).map(([k, [t, w, h]]) => new Option(k === 'custom' ? t : `${t} (${w}×${h}mm)`, k)));
-$('size').onchange = (e) => { S.size = e.target.value; S.land = false; refresh(); }; $('turn').onclick = () => { S.land = !S.land; refresh(); };
+$('size').onchange = (e) => { S.size = e.target.value; S.land = false; S.view = 'paper'; refresh(true); }; $('turn').onclick = () => { S.land = !S.land; refresh(); };
 for (const k of ['cw', 'ch']) $(k).onchange = (e) => { S[k] = Math.min(900, Math.max(50, Math.round(+e.target.value) || 210)); S.land = false; refresh(); };
 $('margin').onchange = (e) => { S.margin = +e.target.value; save(); };
-for (const [id, L] of [['phone', PHONE], ['pc', PC]]) { $(id).append(...L.map(([t], i) => new Option(t, i))); $(id).value = S[id] in L ? S[id] : 0; $(id).onchange = (e) => { S[id] = +e.target.value; save(); }; }
+for (const [id, L] of [['phone', PHONE], ['pc', PC]]) { $(id).append(...L.map(([t], i) => new Option(t, i))); $(id).value = S[id]; $(id).onchange = (e) => { S[id] = +e.target.value; refresh(); }; }
+document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => { S.view = b.dataset.view; refresh(true); }));
 
 /* ───────── 저장 · 인쇄 ───────── */
 const mname = (m) => (m ? `${m}월` : '연간');
@@ -250,9 +256,28 @@ $('oOut').onclick = () => leave((t) => ($('oTip').textContent = t)); $('inOut').
 if (inApp) { $('inT').textContent = `${appName} 안에서는 파일을 저장할 수 없어요.`; $('inapp').hidden = false; }
 async function run(b, ev, f) { const t = b.textContent; document.querySelectorAll('#side button').forEach((x) => (x.disabled = true)); try { b.textContent = '만드는 중'; await Promise.race([fonts(true), new Promise((r) => setTimeout(r, 5000))]); await new Promise((r) => setTimeout(r, 40)); await f((s) => (b.textContent = s)); track(APP, ev); } catch (e) { console.error(e); toast('만들지 못했어요. 크기를 줄여 다시 해 주세요.'); } finally { document.querySelectorAll('#side button').forEach((x) => (x.disabled = false)); b.textContent = t; $('undo').disabled = !undo.length; sync(); } }
 const big = (m, W, H, x) => { const c = draw(mk(1, 1), W, H, m, false, x); fxCache.clear(); return c; };
-const paperPx = (dpi) => { const [a, b] = mm(), k = Math.min(dpi / 25.4, 4000 / Math.max(a, b)); return [Math.round(a * k), Math.round(b * k)]; };
-$('dPhone').onclick = (e) => run(e.target, 'save-phone', async () => { const [, w, h] = PHONE[$('phone').value]; await give(await toBlob(big(S.month, w, h, { phone: true })), `${YEAR} ${mname(S.month)} 휴대폰 배경화면.jpg`); });
-$('dPc').onclick = (e) => run(e.target, 'save-pc', async () => { const [, w, h] = PC[$('pc').value]; await give(await toBlob(big(S.month, w, h)), `${YEAR} ${mname(S.month)} PC 배경화면.jpg`); });
+const paperPx = (dpi) => { const v = scr(); if (v && dpi >= 300) return [v[1], v[2]]; const [a, b] = mm(), k = Math.min(dpi / 25.4, 4000 / Math.max(a, b)); return [Math.round(a * k), Math.round(b * k)]; };
+/* 미리보기를 통째로 줄여 W×H 안에 담는다. 새로 배치하지 않으므로 사진과 프레임이 함께 줄어든다.
+   남는 자리는 가장자리 색을 부드럽게 늘려 채운다 */
+function fitInto(m, W, H) {
+  const [a, b] = mm(), k = Math.min(W / a, H / b); let w = Math.round(a * k), h = Math.round(b * k); if (W - w < W * 0.015) w = W; if (H - h < H * 0.015) h = H;
+  const c = big(m, w, h); if (w === W && h === H) return c;
+  const o = mk(W, H), g = o.getContext('2d'), x = Math.round((W - w) / 2), y = Math.round((H - h) / 2), n = Math.max(2, Math.round(Math.min(w, h) * 0.012));
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const shrink = (sx, sy, sw, sh, tw, th) => { let q = mk(Math.min(sw, tw * 12), Math.min(sh, th * 12)); q.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, q.width, q.height); while (q.width > tw || q.height > th) { const z = mk(Math.max(tw, q.width / 2), Math.max(th, q.height / 2)); z.getContext('2d').drawImage(q, 0, 0, z.width, z.height); q = z; } return q; };
+  /* side: 0 위, 1 아래, 2 왼쪽, 3 오른쪽. 가장자리가 한 색이면 그 색, 사진이면 뒤집어 흐린 사진 */
+  const fill = (side, dx, dy, dw, dh) => {
+    const v = side < 2, strip = v ? [0, side ? h - n : 0, w, n] : [side === 3 ? w - n : 0, 0, n, h], t = shrink(...strip, v ? 16 : 1, v ? 1 : 16), px = t.getContext('2d').getImageData(0, 0, t.width, t.height).data;
+    let lo = 255, hi = 0; for (let i = 0; i < px.length; i += 4) { const l = (px[i] * 3 + px[i + 1] * 6 + px[i + 2]) / 10; lo = Math.min(lo, l); hi = Math.max(hi, l); }
+    if (hi - lo < 14 || side === 1) { g.drawImage(shrink(...strip, 1, 1), dx, dy, dw, dh); return; }
+    const q = shrink(...(v ? [0, 0, w, Math.min(h * 0.45, dh)] : [side === 3 ? Math.max(w * 0.55, w - dw) : 0, 0, Math.min(w * 0.45, dw), h]), v ? 14 : 8, v ? 8 : 14);
+    g.save(); g.beginPath(); g.rect(dx, dy, dw, dh); g.clip(); g.translate(v ? dx : dx + dw, v ? dy + dh : dy); g.scale(v ? 1 : -1, v ? -1 : 1); g.drawImage(q, 0, 0, dw, dh); g.restore();
+  };
+  if (y > 0) { fill(0, 0, 0, W, y + 1); fill(1, 0, y + h - 1, W, H - y - h + 1); } else { fill(2, 0, 0, x + 1, H); fill(3, x + w - 1, 0, W - x - w + 1, H); }
+  g.drawImage(c, x, y); return o;
+}
+$('dPhone').onclick = (e) => run(e.target, 'save-phone', async () => { const [, w, h] = PHONE[S.phone]; await give(await toBlob(fitInto(S.month, w, h)), `${YEAR} ${mname(S.month)} 휴대폰 배경화면.jpg`); });
+$('dPc').onclick = (e) => run(e.target, 'save-pc', async () => { const [, w, h] = PC[S.pc]; await give(await toBlob(fitInto(S.month, w, h)), `${YEAR} ${mname(S.month)} PC 배경화면.jpg`); });
 $('dImg').onclick = (e) => run(e.target, 'save-image', async () => { await give(await toBlob(big(S.month, ...paperPx(300))), `${YEAR} ${mname(S.month)} 달력.jpg`); });
 $('dPdf').onclick = (e) => run(e.target, 'save-pdf', async (say) => { const { jsPDF } = await import('jspdf'), [a, b] = mm(), d = S.margin; const o = a > b ? 'l' : 'p', pdf = new jsPDF({ unit: 'mm', format: [a, b], orientation: o }); for (let m = 1; m <= 12; m++) { say(`${m}월 만드는 중`); await new Promise((r) => setTimeout(r, 20)); if (m > 1) pdf.addPage([a, b], o); const c = big(m, ...paperPx(200)), k = Math.min((a - 2 * d) / a, (b - 2 * d) / b); pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', a * (1 - k) / 2, b * (1 - k) / 2, a * k, b * k); c.width = 1; } await give(pdf.output('blob'), `${YEAR} 사진 달력 12개월.pdf`); });
 const print = (b, ms) => run(b, 'print', async (say) => {

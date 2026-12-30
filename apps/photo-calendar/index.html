@@ -46,6 +46,7 @@
 <main>
 <div id="stage">
   <header><h1>사진 달력 2027</h1><button id="next">다음 프레임</button></header>
+  <div id="seg" role="group" aria-label="미리보기 비율"><button data-view="paper">종이</button><button data-view="phone">휴대폰</button><button data-view="pc">PC</button></div>
   <div id="wrap"><canvas id="cv" tabindex="0" role="img" aria-label="달력 미리보기"></canvas><div id="grip" title="끌어서 달력 높이 바꾸기" aria-hidden="true" hidden></div><span id="tip">사진을 끌어서 옮겨 보세요</span><span id="busy" role="status">그리는 중</span></div>
   <div id="months" role="group" aria-label="달 고르기"></div>
 </div>
@@ -89,9 +90,10 @@
   <section><h2>받기</h2>
     <div class="dl"><label>휴대폰 배경화면<select id="phone"></select></label><button class="hot" id="dPhone">저장</button></div>
     <div class="dl"><label>PC 배경화면<select id="pc"></select></label><button class="hot" id="dPc">저장</button></div>
+    <p class="hint" id="fitHint"></p>
     <div class="dl"><label>인쇄 여백<select id="margin"><option value="0">여백 없이</option><option value="5">흰 여백 5mm</option><option value="10">흰 여백 10mm</option></select></label><span class="hint" id="paper"></span></div>
     <div class="row"><button class="grow" id="pOne">이 장 인쇄</button><button class="grow" id="pAll">12개월 인쇄</button></div>
-    <div class="row"><button class="grow" id="dImg">이미지로 저장</button><button class="grow" id="dPdf">12개월 PDF</button></div>
+    <div class="row"><button class="grow" id="dImg">미리보기 이미지 저장</button><button class="grow" id="dPdf">12개월 PDF</button></div>
     <p class="hint">인쇄 창에서 배율은 100%, 여백은 없음으로 두면 고른 크기대로 나와요.</p>
   </section>
 </div>
